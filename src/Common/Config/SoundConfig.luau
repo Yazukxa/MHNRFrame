@@ -916,6 +916,87 @@ return {
 			},
 		},
 
+		-- The forest and the weather
+		HauntLeafStep = {
+			Volume = 0.6,
+			Distance = 60,
+			Speed = NumberRange.new(0.72, 0.85),
+			Clips = {
+				{ Id = 9114518245, From = 0.15, To = 1, Volume = 1.11 },
+				{ Id = 9114518070, From = 0.26, To = 1, Volume = 1.66 },
+				{ Id = 9114518070, From = 0.95, To = 1.7, Volume = 1.66 },
+				{ Id = 9114576507, From = 0.2, To = 0.85, Volume = 3.65 },
+				{ Id = 9114576507, From = 0.8, To = 1.6, Volume = 3.23 },
+				{ Id = 9114576499, From = 0.36, To = 1, Volume = 2.90 },
+				{ Id = 9114576499, From = 1.2, To = 1.9, Volume = 2.90 },
+			},
+		},
+		TwigSnap = {
+			Volume = 0.9,
+			Distance = 90,
+			Speed = NumberRange.new(0.72, 0.88),
+			Clips = {
+				{ Id = 9120258724, From = 0.12, To = 0.6, Volume = 1.74 },
+				{ Id = 9120258937, From = 0.92, To = 1.4, Volume = 1.22 },
+				{ Id = 9119232293, From = 0.8, To = 1.2, Volume = 1.73 },
+				{ Id = 9120258936, From = 0.85, To = 1.6, Volume = 1.36 },
+				{ Id = 9119232605, From = 0.34, To = 0.8, Volume = 1.87 },
+				{ Id = 9120259141, From = 1.02, To = 1.7, Volume = 1.36 },
+			},
+		},
+		BirdsBurst = {
+			Volume = 0.9,
+			Distance = 140,
+			Speed = NumberRange.new(0.92, 1.05),
+			Clips = {
+				{ Id = 9125738421, From = 0.62, To = 2.5, Volume = 4.11 },
+				{ Id = 9125738773, From = 1.8, To = 5.8, Volume = 5.52 },
+				{ Id = 9125739071, From = 0.68, To = 5, Volume = 9.00 },
+			},
+		},
+		Thunder = {
+			Volume = 0.6,
+			Speed = NumberRange.new(0.68, 0.78),
+			Clips = {
+				{ Id = 9120018216, From = 0.15, To = 5.2, Volume = 5.28 },
+				{ Id = 9120016245, From = 0.25, To = 5.1, Volume = 4.45 },
+				{ Id = 9120017674, From = 0.2, To = 4.9, Volume = 4.37 },
+				{ Id = 9120017048, From = 0.45, To = 6, Volume = 6.00 },
+				{ Id = 9120017929, From = 0.15, To = 6.4, Volume = 4.75 },
+			},
+		},
+		ColdGust = {
+			Volume = 0.45,
+			Speed = NumberRange.new(0.92, 1),
+			IsFading = true,
+			Clips = {
+				{ Id = 9114229142, From = 0.4, To = 4.4, Volume = 7.46 },
+				{ Id = 9114229167, From = 0.5, To = 4.5, Volume = 9.00 },
+				{ Id = 9114229144, From = 0.35, To = 4.4, Volume = 9.00 },
+			},
+		},
+
+		-- A survivor's own breath, in their own head
+		ExhaustedBreath = {
+			Volume = 0.7,
+			Speed = NumberRange.new(0.95, 1.05),
+			Clips = {
+				{ Id = 9114556683, From = 0.45, To = 3.3, Volume = 1.59 },
+				{ Id = 9114556648, From = 0.55, To = 3.7, Volume = 1.03 },
+				{ Id = 9125572110, From = 0.36, To = 3.2, Volume = 3.18 },
+			},
+		},
+		HurtBreath = {
+			Volume = 0.5,
+			Speed = NumberRange.new(0.95, 1.02),
+			Clips = {
+				{ Id = 9120659004, From = 0.2, To = 2.8, Volume = 10.00 },
+				{ Id = 9120659004, From = 1.95, To = 4.6, Volume = 10.00 },
+				{ Id = 9120658787, From = 0.1, To = 2.6, Volume = 10.00 },
+				{ Id = 9120658787, From = 1.45, To = 4.4, Volume = 10.00 },
+			},
+		},
+
 		-- The layers that wounds are built from
 		GoreBoom = {
 			Volume = 1.2,
