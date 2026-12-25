@@ -12,6 +12,7 @@ local MUFFLED_ATTRIBUTE = "IsMuffled"
 local MUFFLING_ATTRIBUTE = "IsMuffling"
 local RAGDOLL_ATTRIBUTE = "IsRagdolled"
 local HELD_ATTRIBUTE = "HeldMode"
+local CLIMBING_ATTRIBUTE = "IsClimbing"
 local SPEED_ATTRIBUTE = "SpeedMultiplier"
 -- The parts of a standing character that bump into things, for R15 and R6.
 local SOLID_PARTS = { "HumanoidRootPart", "Head", "UpperTorso", "LowerTorso", "Torso" }
@@ -50,6 +51,7 @@ local function isFree(character: Model): boolean
 		and not character:GetAttribute(HELD_ATTRIBUTE)
 		and not character:GetAttribute(MUFFLED_ATTRIBUTE)
 		and not character:GetAttribute(MUFFLING_ATTRIBUTE)
+		and not character:GetAttribute(CLIMBING_ATTRIBUTE)
 end
 
 local function getDistance(holder: Model, victim: Model): number
@@ -74,6 +76,7 @@ local function findVictim(holder: Model): Model?
 			or candidate:GetAttribute(HELD_ATTRIBUTE)
 			or candidate:GetAttribute(MUFFLED_ATTRIBUTE)
 			or candidate:GetAttribute(MUFFLING_ATTRIBUTE)
+			or candidate:GetAttribute(CLIMBING_ATTRIBUTE)
 		then
 			continue
 		end

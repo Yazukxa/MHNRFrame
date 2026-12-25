@@ -4,11 +4,15 @@ export type Services = {
 	BleedOutService: Types.BleedOutService,
 	DataService: Types.DataService,
 	DummyService: Types.DummyService,
+	ClimbService: Types.ClimbService,
+	FightItemService: Types.FightItemService,
+	FightService: Types.FightService,
 	GoreService: Types.GoreService,
 	MonsterService: Types.MonsterService,
 	MuffleService: Types.MuffleService,
 	PinService: Types.PinService,
 	SoundEffectService: Types.SoundEffectService,
+	TestMonsterService: Types.TestMonsterService,
 	VFXService: Types.VFXService,
 	VoiceService: Types.VoiceService,
 	[string]: any,
@@ -53,6 +57,7 @@ export type Common = {
 	DataConfig: typeof(require(script.Parent.Common.Config.DataConfig)),
 	BleedOutConfig: typeof(require(script.Parent.Common.Config.BleedOutConfig)),
 	DummyConfig: typeof(require(script.Parent.Common.Config.DummyConfig)),
+	FightConfig: typeof(require(script.Parent.Common.Config.FightConfig)),
 	GibConfig: typeof(require(script.Parent.Common.Config.GibConfig)),
 	GoreConfig: typeof(require(script.Parent.Common.Config.GoreConfig)),
 	KillConfig: typeof(require(script.Parent.Common.Config.KillConfig)),
@@ -82,6 +87,17 @@ export type Server = {
 	DataService: {
 		Data: Types.ClientRemoteProperty<Types.PlayerData?>,
 		Changed: Types.ClientRemoteSignal<{ string | number }, any>,
+	},
+	ClimbService: {
+		HopRequested: Types.ClientRemoteSignal<>,
+	},
+	FightService: {
+		Struggled: Types.ClientRemoteSignal<>,
+		Animated: Types.ClientRemoteSignal<string>,
+	},
+	FightItemService: {
+		UseRequested: Types.ClientRemoteSignal<Vector3?>,
+		DropRequested: Types.ClientRemoteSignal<>,
 	},
 	GoreService: {
 		Bled: Types.ClientRemoteSignal<BasePart?, number, number, Vector3?>,

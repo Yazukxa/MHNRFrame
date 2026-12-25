@@ -74,20 +74,6 @@ local function createAttachment(part: BasePart, trove: Types.Trove): Attachment
 	return attachment
 end
 
-local function setHeldPhysics(character: Model, groupName: string, trove: Types.Trove)
-	for _, descendant in character:GetDescendants() do
-		if descendant:IsA("BasePart") then
-			local previousGroup, wasMassless = descendant.CollisionGroup, descendant.Massless
-			descendant.CollisionGroup = groupName
-			descendant.Massless = true
-			trove:Add(function()
-				descendant.CollisionGroup = previousGroup
-				descendant.Massless = wasMassless
-			end)
-		end
-	end
-end
-
 function MonsterBody.new(character: Model, owner: Player?): Types.MonsterBody
 	local humanoid = getHumanoid(character)
 	local rootPart = character:FindFirstChild("HumanoidRootPart")
@@ -181,7 +167,8 @@ function MonsterBody.SetSlow(self, slowName: string, multiplier: number?)
 end
 
 -- It drops whoever it holds and can do nothing until this is over. A longer stun replaces a shorter one.
-function MonsterBody.Stun(self, duration: number): boolean
+-- The animation is Stunned unless another is named.
+function MonsterBody.Stun(self, duration: number, moveName: string?): boolean
 	local now = Workspace:GetServerTimeNow()
 	if self.IsDestroyed or self.Humanoid.Health <= 0 or now + duration <= (self.StunEndsAt or 0) then
 		return false
@@ -195,7 +182,7 @@ function MonsterBody.Stun(self, duration: number): boolean
 	self:SetSilent(false)
 	self:Release()
 	self:RefreshMovement()
-	self.Performed:Fire("Stunned")
+	self.Performed:Fire(moveName or "Stunned")
 	task.delay(duration, function()
 		if self.StunId == stunId and not self.IsDestroyed then
 			self.IsStunned = false
@@ -263,7 +250,12 @@ end
 function MonsterBody.FindTarget(self, tagName: string, reach: number?, filter: ((candidate: Model) -> boolean)?): Model?
 	local closestTarget, closestDistance = nil, math.huge
 	for _, candidate in CollectionService:GetTagged(tagName) do
-		if candidate == self.Character or not candidate:IsDescendantOf(Workspace) then
+		-- Whoever is riding it is out of its reach until they lose their grip.
+		if
+			candidate == self.Character
+			or candidate:GetAttribute("IsClimbing")
+			or not candidate:IsDescendantOf(Workspace)
+		then
 			continue
 		end
 		local torso = findPart(candidate, TORSO_NAMES)
@@ -377,7 +369,7 @@ function MonsterBody.Attach(self, character: Model, mode: string)
 		Grip = grip,
 		Trove = holdTrove,
 	}
-	setHeldPhysics(character, COLLISION_GROUPS[mode], holdTrove)
+	Framework.Modules.CarriedPhysics.Apply(character, COLLISION_GROUPS[mode], holdTrove)
 
 	local handOffset = getGripOffset(hand)
 	local carryOffset = if isSkewer
@@ -428,13 +420,17 @@ function MonsterBody.Grab(self, mode: string): boolean
 		return true
 	end
 
-	local target = self:FindTarget(Tags.Victim) or self:FindTarget(Tags.Corpse)
+	local ClimbService = Framework.Services.ClimbService
+	local target = ClimbService:GetLoosestRider(self.Character)
+		or self:FindTarget(Tags.Victim)
+		or self:FindTarget(Tags.Corpse)
 	if not target or target:GetAttribute(HOLD_ATTRIBUTE) then
 		return false
 	end
 	if not self:TryUse("Grab", MonsterConfig.GrabCooldown) then
 		return false
 	end
+	ClimbService:LetGo(target)
 	Framework.Modules.Ragdoll.Enable(target)
 	self:Attach(target, mode)
 	self.Performed:Fire(mode)
