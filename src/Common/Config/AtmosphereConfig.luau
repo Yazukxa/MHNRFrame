@@ -99,6 +99,9 @@ return {
 	DreadDistance = 80, -- the drone, the heartbeat and the draining colour start here
 	DreadFullDistance = 14,
 	CrouchedDistanceMultiplier = 0.4, -- a crouching monster gives much less warning
+	-- A silent monster gives none. Seconds for the warnings to fade as it goes silent, and to come back after.
+	SilentFadeTime = 6,
+	SilentReturnTime = 1,
 	Drone = { SoundId = "rbxassetid://9112795463", Volume = 0.45 },
 	-- Two low thumps to a beat. Someone bleeding out hears their own heart instead.
 	Heartbeat = {
