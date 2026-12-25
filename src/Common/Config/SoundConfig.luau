@@ -1,0 +1,540 @@
+local Types = require(script:FindFirstAncestor("MainModule").Types)
+
+-- Every sound effect in the game, and what sets each one off. The sounds are Pro Sound Effects clips
+-- from Roblox's Creator Store, which any experience may use.
+--
+-- To use your own instead, put a Sound with the cue's name in Assets/Sounds, or a Folder with that
+-- name holding a few Sounds to pick between. Those play in place of the cue's Clips.
+return {
+	Volume = 1, -- of all of it at once
+
+	-- When the monster starts a move. A kill that is not listed uses Kill.
+	Moves = {
+		Attack = { "Swing" },
+		SpikeAttack = { "SpikeSwing" },
+		SpikeOut = { "SpikeOut", "MonsterGrowl" },
+		SpikeIn = { "SpikeIn" },
+		Rush = { "MonsterRoar" },
+		Carry = { "Grab", "MonsterGrowl" },
+		Drag = { "Grab", "MonsterGrowl" },
+		Throw = { "MonsterLunge" },
+		Rip = { "MonsterGrowl" },
+
+		Kill = { "MonsterLunge" },
+		HeadRip = { "MonsterLunge", "BoneStrain" },
+		HeadCrush = { "MonsterGrowl", "BoneStrain" },
+		NeckSnap = { "MonsterGrowl", "BoneStrain" },
+		TearInHalf = { "MonsterRoar", "BoneStrain" },
+		Dismantle = { "MonsterRoar" },
+	} :: { [string]: { string } },
+
+	-- When a move connects, on whoever it hits. A kill does this on every one of its hits, on top of
+	-- the sound of the wound. One that is not listed adds nothing.
+	Hits = {
+		Attack = { "PunchHit" },
+		SpikeAttack = { "SpikeHit" },
+		Throw = { "Swing" },
+		ThrowImpact = { "BodySmash" },
+
+		NeckSnap = { "BoneSnap" },
+		ChestPunch = { "PunchHit" },
+		HeadStomp = { "Stomp" },
+		ChestStomp = { "Stomp" },
+		SpikeImpale = { "SpikeHit" },
+		SpikeBehead = { "SpikeHit" },
+		SpikeSplit = { "SpikeHit" },
+		SpikeSkewer = { "SpikeHit" },
+		SpikeCarve = { "SpikeHit" },
+	} :: { [string]: { string } },
+
+	-- When a body is torn up, whatever did it.
+	Wounds = {
+		Limb = { "LimbTorn" },
+		Head = { "HeadTorn" },
+		CrushHead = { "HeadCrushed" },
+		Torso = { "TorsoBurst" },
+		Halve = { "TornInHalf" },
+	} :: { [string]: { string } },
+
+	-- Seconds between each one, for the sounds that keep coming.
+	Intervals = {
+		MonsterBreath = NumberRange.new(4, 8),
+		BodyDrag = NumberRange.new(1.1, 1.5),
+		VictimChoke = NumberRange.new(2.5, 5),
+		ClothStruggle = NumberRange.new(0.5, 1.2),
+		MuffledCry = NumberRange.new(1.5, 3.5),
+	},
+
+	WalkStride = 6, -- studs between the monster's footsteps
+	RushStride = 9,
+	CrouchVolume = 0.35,
+	BodyFallMinSpeedLoss = 14,
+	-- What a hand over the mouth takes out of a cry, in decibels.
+	MuffledHighGain = -50,
+	MuffledMidGain = -18,
+
+	-- Volume:   of the whole cue, from 0 to 1
+	-- Distance: in studs, how far away it can be heard; without one it plays for the listener only
+	-- Speed:    picked at random each time, so repeats do not sound the same. Lower is deeper
+	-- Gap:      the least time in seconds between two of them
+	-- Clips:    one is picked at random, never the same twice in a row. From and To cut out the part
+	--           that is used, and Volume makes them all equally loud
+	-- Also:     other cues that play with it, and how many seconds later each one starts
+	Cues = {
+		-- The monster
+		MonsterFootstep = {
+			Volume = 0.55,
+			Distance = 110,
+			Speed = NumberRange.new(0.92, 1.05),
+			Clips = {
+				{ Id = 9114081009, From = 0.02, To = 0.6, Volume = 2.04 },
+				{ Id = 9114080859, From = 0, To = 0.6, Volume = 2.14 },
+				{ Id = 9114078861, From = 0.02, To = 0.7, Volume = 1.26 },
+				{ Id = 9114080709, From = 0.04, To = 0.7, Volume = 2.16 },
+				{ Id = 9114078783, From = 0.01, To = 0.7, Volume = 1.27 },
+				{ Id = 9114079130, From = 0, To = 0.7, Volume = 1.35 },
+				{ Id = 9114076848, From = 0.03, To = 1, Volume = 1.54 },
+			},
+		},
+		MonsterJump = {
+			Volume = 0.4,
+			Distance = 60,
+			Speed = NumberRange.new(0.8, 0.9),
+			Clips = {
+				{ Id = 9126014082, From = 0.05, To = 0.45, Volume = 1.55 },
+				{ Id = 9120728815, From = 0.08, To = 0.5, Volume = 0.72 },
+			},
+		},
+		MonsterLand = {
+			Volume = 0.8,
+			Distance = 130,
+			Speed = NumberRange.new(0.8, 0.95),
+			Clips = {
+				{ Id = 9113535217, From = 0.02, To = 0.6, Volume = 0.79 },
+				{ Id = 9113535176, From = 0, To = 0.7, Volume = 0.65 },
+				{ Id = 9113524237, From = 0.02, To = 0.5, Volume = 0.45 },
+				{ Id = 9113525391, From = 0.08, To = 0.7, Volume = 0.63 },
+			},
+		},
+		MonsterBreath = {
+			Volume = 0.35,
+			Distance = 45,
+			Speed = NumberRange.new(0.9, 1),
+			Clips = {
+				{ Id = 9113984056, From = 0.15, To = 1.6, Volume = 5.00 },
+				{ Id = 9113984056, From = 2.35, To = 4.3, Volume = 5.00 },
+				{ Id = 9113984054, From = 0.15, To = 1.7, Volume = 6.00 },
+				{ Id = 9113984054, From = 2.2, To = 3.9, Volume = 6.00 },
+				{ Id = 9113983944, From = 2.4, To = 4.3, Volume = 4.25 },
+			},
+		},
+		MonsterGrowl = {
+			Gap = 2,
+			Volume = 0.7,
+			Distance = 120,
+			Speed = NumberRange.new(0.85, 0.95),
+			Clips = {
+				{ Id = 9113971531, From = 0.03, To = 1.6, Volume = 1.77 },
+				{ Id = 9113973119, From = 0.08, To = 0.95, Volume = 0.79 },
+				{ Id = 9113973128, From = 0.08, To = 1.15, Volume = 0.67 },
+				{ Id = 9125470306, From = 0.1, To = 1.1, Volume = 0.80 },
+				{ Id = 9125470377, From = 0.05, To = 1.9, Volume = 0.92 },
+				{ Id = 9125470318, From = 0.05, To = 2.1, Volume = 0.91 },
+				{ Id = 9113972977, From = 0.18, To = 1.7, Volume = 1.37 },
+			},
+		},
+		MonsterRoar = {
+			Volume = 1,
+			Distance = 260,
+			Speed = NumberRange.new(0.88, 0.96),
+			Clips = {
+				{ Id = 9113985604, From = 0.05, To = 3.2, Volume = 1.22 },
+				{ Id = 9113985717, From = 0.03, To = 3.15, Volume = 0.99 },
+				{ Id = 9113985598, From = 0.08, To = 3.1, Volume = 1.62 },
+				{ Id = 9116302511, From = 0.05, To = 1.4, Volume = 0.60 },
+			},
+		},
+		MonsterLunge = {
+			Volume = 0.8,
+			Distance = 150,
+			Speed = NumberRange.new(0.85, 0.95),
+			Clips = {
+				{ Id = 9116302323, From = 0, To = 1.2, Volume = 0.83 },
+				{ Id = 9125629224, From = 0.4, To = 1.5, Volume = 0.59 },
+				{ Id = 9125629454, From = 0.38, To = 1.6, Volume = 0.53 },
+			},
+		},
+		MonsterDie = {
+			Volume = 1,
+			Distance = 260,
+			Speed = NumberRange.new(0.85, 0.9),
+			Clips = {
+				{ Id = 9113987603, From = 0.6, To = 3.5, Volume = 0.65 },
+			},
+		},
+		Swing = {
+			Volume = 0.5,
+			Distance = 60,
+			Speed = NumberRange.new(0.85, 1),
+			Clips = {
+				{ Id = 9120728815, From = 0.08, To = 0.5, Volume = 0.72 },
+				{ Id = 9120729007, From = 0.06, To = 0.5, Volume = 0.67 },
+				{ Id = 9120728883, From = 0.08, To = 0.5, Volume = 0.60 },
+				{ Id = 9120729339, From = 0.07, To = 0.5, Volume = 0.69 },
+				{ Id = 9120729412, From = 0.09, To = 0.5, Volume = 0.59 },
+			},
+		},
+		PunchHit = {
+			Volume = 0.9,
+			Distance = 100,
+			Speed = NumberRange.new(0.85, 1),
+			Clips = {
+				{ Id = 9116483571, From = 0.05, To = 0.6, Volume = 0.95 },
+				{ Id = 9116484665, From = 0.06, To = 0.6, Volume = 1.02 },
+				{ Id = 9116484667, From = 0.05, To = 0.6, Volume = 0.89 },
+				{ Id = 9116482367, From = 0.06, To = 0.5, Volume = 1.34 },
+				{ Id = 9116481543, From = 0.06, To = 0.6, Volume = 1.11 },
+				{ Id = 9114483029, From = 0.12, To = 0.6, Volume = 1.03 },
+			},
+		},
+		SpikeSwing = {
+			Volume = 0.5,
+			Distance = 60,
+			Speed = NumberRange.new(0.95, 1.1),
+			Clips = {
+				{ Id = 9126014008, From = 0.06, To = 0.45, Volume = 0.92 },
+				{ Id = 9126014082, From = 0.05, To = 0.45, Volume = 1.55 },
+				{ Id = 9120972321, From = 0.05, To = 0.45, Volume = 2.18 },
+				{ Id = 9120972323, From = 0.04, To = 0.45, Volume = 4.02 },
+			},
+		},
+		SpikeHit = {
+			Volume = 0.9,
+			Distance = 80,
+			Speed = NumberRange.new(0.92, 1.05),
+			Also = { BloodSpurt = 0.05, WetGuts = 0.15 },
+			Clips = {
+				{ Id = 9116197520, From = 0, To = 0.5, Volume = 1.05 },
+				{ Id = 9116197517, From = 0.01, To = 0.5, Volume = 2.21 },
+				{ Id = 9125619589, From = 0.05, To = 0.4, Volume = 1.53 },
+				{ Id = 9125619609, From = 0.08, To = 0.45, Volume = 1.66 },
+				{ Id = 9125619811, From = 0.11, To = 0.5, Volume = 1.59 },
+				{ Id = 9116486279, From = 0, To = 0.8, Volume = 1.89 },
+			},
+		},
+		SpikeOut = {
+			Volume = 0.8,
+			Distance = 60,
+			Speed = NumberRange.new(0.85, 0.95),
+			Also = { FleshTear = 0, BoneStrain = 0.05 },
+			Clips = {
+				{ Id = 9119990452, From = 0.1, To = 0.8, Volume = 1.27 },
+				{ Id = 9119990151, From = 0.12, To = 0.95, Volume = 2.07 },
+				{ Id = 9119990528, From = 0.28, To = 1.2, Volume = 2.70 },
+			},
+		},
+		SpikeIn = {
+			Volume = 0.7,
+			Distance = 50,
+			Speed = NumberRange.new(0.9, 1),
+			Clips = {
+				{ Id = 9119990100, From = 0.55, To = 1.1, Volume = 3.25 },
+				{ Id = 9119990123, From = 0.68, To = 1.2, Volume = 3.80 },
+				{ Id = 9119990151, From = 0.12, To = 0.95, Volume = 2.07 },
+			},
+		},
+		Grab = {
+			Volume = 0.7,
+			Distance = 60,
+			Speed = NumberRange.new(0.9, 1.05),
+			Clips = {
+				{ Id = 9113482690, From = 0, To = 0.4, Volume = 0.54 },
+				{ Id = 9113482967, From = 0, To = 0.5, Volume = 0.77 },
+				{ Id = 9113482981, From = 0.16, To = 0.7, Volume = 3.26 },
+				{ Id = 9116258584, From = 0, To = 0.5, Volume = 0.52 },
+				{ Id = 9116258730, From = 0, To = 0.4, Volume = 0.68 },
+				{ Id = 9116258802, From = 0, To = 0.4, Volume = 0.49 },
+			},
+		},
+		BodyDrag = {
+			Volume = 0.5,
+			Distance = 60,
+			Speed = NumberRange.new(0.95, 1.05),
+			Clips = {
+				{ Id = 9118766000, From = 0.6, To = 2.35, Volume = 4.59 },
+				{ Id = 9118767462, From = 3.9, To = 5.6, Volume = 1.64 },
+				{ Id = 9113464694, From = 0.05, To = 1.3, Volume = 6.00 },
+			},
+		},
+		Stomp = {
+			Volume = 0.9,
+			Distance = 100,
+			Speed = NumberRange.new(0.8, 0.9),
+			Also = { MonsterLand = 0 },
+			Clips = {
+				{ Id = 9114523358, From = 0, To = 0.4, Volume = 3.00 },
+				{ Id = 9114523612, From = 0, To = 0.4, Volume = 1.72 },
+				{ Id = 9114523161, From = 0, To = 0.4, Volume = 2.07 },
+				{ Id = 9114523345, From = 0, To = 0.4, Volume = 3.63 },
+			},
+		},
+		-- Gore
+		BoneSnap = {
+			Volume = 0.9,
+			Distance = 90,
+			Speed = NumberRange.new(0.9, 1.05),
+			Clips = {
+				{ Id = 9113542208, From = 0.1, To = 0.5, Volume = 0.96 },
+				{ Id = 9113542363, From = 0.09, To = 0.5, Volume = 1.10 },
+				{ Id = 9113542098, From = 0.06, To = 0.5, Volume = 1.00 },
+				{ Id = 9113542386, From = 0.08, To = 0.85, Volume = 1.09 },
+				{ Id = 9113542557, From = 0.02, To = 0.5, Volume = 1.05 },
+				{ Id = 9113538605, From = 0.28, To = 0.8, Volume = 1.19 },
+			},
+		},
+		BoneStrain = {
+			Volume = 0.7,
+			Distance = 60,
+			Speed = NumberRange.new(0.9, 1),
+			Clips = {
+				{ Id = 9119560493, From = 0.38, To = 1.6, Volume = 2.72 },
+				{ Id = 9119560180, From = 0.04, To = 1.3, Volume = 2.96 },
+				{ Id = 9119558965, From = 0.05, To = 1.7, Volume = 3.78 },
+				{ Id = 9119559515, From = 0.4, To = 1.95, Volume = 2.84 },
+				{ Id = 9113734494, From = 1.4, To = 2.9, Volume = 2.13 },
+				{ Id = 9113734496, From = 0.9, To = 2.8, Volume = 2.35 },
+			},
+		},
+		FleshTear = {
+			Volume = 1,
+			Distance = 90,
+			Speed = NumberRange.new(0.88, 1),
+			Clips = {
+				{ Id = 9116485421, From = 1.72, To = 2.4, Volume = 0.96 },
+				{ Id = 9116485404, From = 1.28, To = 2.2, Volume = 0.62 },
+				{ Id = 9116485400, From = 1, To = 2.4, Volume = 2.92 },
+			},
+		},
+		Splat = {
+			Volume = 0.9,
+			Distance = 80,
+			Speed = NumberRange.new(0.85, 1),
+			Clips = {
+				{ Id = 9120572784, From = 0.08, To = 0.7, Volume = 2.13 },
+				{ Id = 9120572970, From = 0.02, To = 0.5, Volume = 1.67 },
+				{ Id = 9114741339, From = 0.55, To = 1.3, Volume = 1.58 },
+				{ Id = 9114741337, From = 0.56, To = 1.6, Volume = 1.57 },
+				{ Id = 9114741340, From = 0.56, To = 1.6, Volume = 0.76 },
+			},
+		},
+		WetGuts = {
+			Volume = 0.6,
+			Distance = 45,
+			Speed = NumberRange.new(0.85, 1),
+			Gap = 0.2,
+			Clips = {
+				{ Id = 9113607821, From = 0.55, To = 2.3, Volume = 1.19 },
+				{ Id = 9113607285, From = 0.5, To = 2.2, Volume = 1.28 },
+				{ Id = 9114447546, From = 0.3, To = 2.1, Volume = 0.55 },
+				{ Id = 9113464921, From = 0.2, To = 2, Volume = 2.92 },
+			},
+		},
+		LimbTorn = { Also = { FleshTear = 0, BoneSnap = 0.03, WetGuts = 0.25 } },
+		HeadTorn = { Also = { FleshTear = 0, BoneSnap = 0.02, HeadCrush = 0.06, WetGuts = 0.3 } },
+		HeadCrushed = { Also = { HeadCrush = 0, BoneSnap = 0.01, Splat = 0.04, WetGuts = 0.3 } },
+		TorsoBurst = { Also = { Splat = 0, BoneSnap = 0.02, FleshTear = 0.03, WetGuts = 0.25 } },
+		TornInHalf = { Also = { FleshTear = 0, BoneStrain = 0.02, Splat = 0.1, WetGuts = 0.35, GibSplat = 0.6 } },
+		HeadCrush = {
+			Volume = 1,
+			Distance = 100,
+			Speed = NumberRange.new(0.85, 0.95),
+			Clips = {
+				{ Id = 9120572784, From = 0.08, To = 0.7, Volume = 2.13 },
+				{ Id = 9120572959, From = 0.06, To = 0.75, Volume = 1.98 },
+				{ Id = 9119229504, From = 0.3, To = 1, Volume = 0.29 },
+			},
+		},
+		BloodSpurt = {
+			Volume = 0.5,
+			Distance = 50,
+			Speed = NumberRange.new(0.9, 1.1),
+			Gap = 0.15,
+			Clips = {
+				{ Id = 9113464577, From = 0.27, To = 1, Volume = 1.30 },
+				{ Id = 9113464670, From = 1.58, To = 2.2, Volume = 0.50 },
+				{ Id = 9119512683, From = 0.12, To = 0.7, Volume = 1.31 },
+				{ Id = 9119512857, From = 0.11, To = 0.7, Volume = 1.26 },
+			},
+		},
+		BloodDrip = {
+			Volume = 0.3,
+			Distance = 25,
+			Speed = NumberRange.new(0.9, 1.1),
+			Clips = {
+				{ Id = 9113463629, From = 0.96, To = 1.3, Volume = 6.00 },
+				{ Id = 9113464198, From = 0.6, To = 1, Volume = 1.98 },
+				{ Id = 9113463763, From = 1.37, To = 1.7, Volume = 3.73 },
+				{ Id = 9113464190, From = 0.3, To = 0.6, Volume = 3.65 },
+				{ Id = 9113463910, From = 0.95, To = 1.4, Volume = 1.92 },
+			},
+		},
+		GibSplat = {
+			Volume = 0.45,
+			Distance = 45,
+			Speed = NumberRange.new(0.9, 1.15),
+			Gap = 0.06,
+			Clips = {
+				{ Id = 9114631768, From = 0.73, To = 1.2, Volume = 1.32 },
+				{ Id = 9114631918, From = 0.05, To = 0.7, Volume = 4.85 },
+				{ Id = 9120649423, From = 0.11, To = 0.5, Volume = 2.84 },
+				{ Id = 9126209045, From = 0.14, To = 0.5, Volume = 1.83 },
+			},
+		},
+		BodyFall = {
+			Volume = 0.7,
+			Distance = 70,
+			Speed = NumberRange.new(0.9, 1.05),
+			Clips = {
+				{ Id = 9113469292, From = 0.26, To = 0.8, Volume = 0.47 },
+				{ Id = 9113470178, From = 0.08, To = 0.5, Volume = 0.49 },
+				{ Id = 9113470180, From = 0.1, To = 1.1, Volume = 0.84 },
+				{ Id = 9113480915, From = 0.07, To = 0.7, Volume = 0.75 },
+				{ Id = 9113480917, From = 0.09, To = 0.36, Volume = 1.19 },
+			},
+		},
+		BodySmash = {
+			Volume = 1,
+			Distance = 130,
+			Speed = NumberRange.new(0.85, 0.95),
+			Also = { BoneSnap = 0.02 },
+			Clips = {
+				{ Id = 9113535176, From = 0, To = 0.7, Volume = 0.65 },
+				{ Id = 9113525391, From = 0.08, To = 0.7, Volume = 0.63 },
+				{ Id = 9116488438, From = 0.19, To = 0.9, Volume = 1.37 },
+				{ Id = 9116487603, From = 0.17, To = 0.9, Volume = 0.92 },
+				{ Id = 9116488391, From = 0.19, To = 0.9, Volume = 1.30 },
+			},
+		},
+		-- Everyone else
+		VictimHurt = {
+			Volume = 0.6,
+			Distance = 110,
+			Speed = NumberRange.new(0.95, 1.05),
+			Clips = {
+				{ Id = 9125650883, From = 0.1, To = 0.6, Volume = 0.44 },
+				{ Id = 9125651364, From = 0, To = 0.6, Volume = 1.05 },
+				{ Id = 9125652443, From = 0.04, To = 0.6, Volume = 0.40 },
+				{ Id = 9125652949, From = 0.02, To = 0.6, Volume = 0.83 },
+				{ Id = 9125653559, From = 0.04, To = 0.6, Volume = 0.56 },
+				{ Id = 9125652466, From = 0.09, To = 0.8, Volume = 0.88 },
+				{ Id = 9125652963, From = 0.1, To = 0.9, Volume = 2.30 },
+			},
+		},
+		VictimScream = {
+			Volume = 0.8,
+			Distance = 180,
+			Speed = NumberRange.new(0.95, 1.05),
+			Clips = {
+				{ Id = 9125652432, From = 0.07, To = 1.05, Volume = 0.71 },
+				{ Id = 9125651083, From = 0.09, To = 1.4, Volume = 0.58 },
+				{ Id = 9125651408, From = 0.1, To = 1.3, Volume = 0.47 },
+				{ Id = 9125652666, From = 0.02, To = 0.8, Volume = 0.68 },
+				{ Id = 9125652675, From = 0.02, To = 0.8, Volume = 0.84 },
+				{ Id = 9125651079, From = 0.08, To = 0.8, Volume = 0.46 },
+			},
+		},
+		VictimAgony = {
+			Volume = 0.9,
+			Distance = 200,
+			Speed = NumberRange.new(0.95, 1.05),
+			Clips = {
+				{ Id = 9116454870, From = 0.18, To = 1.8, Volume = 1.50 },
+				{ Id = 9116454961, From = 0.57, To = 2.5, Volume = 2.29 },
+				{ Id = 9116455270, From = 0.85, To = 2.5, Volume = 1.24 },
+				{ Id = 9116455473, From = 0.56, To = 2.5, Volume = 3.33 },
+			},
+		},
+		VictimGasp = {
+			Volume = 0.45,
+			Distance = 45,
+			Speed = NumberRange.new(0.95, 1.05),
+			Clips = {
+				{ Id = 9114029789, From = 0, To = 0.9, Volume = 0.55 },
+				{ Id = 9114029889, From = 0, To = 0.7, Volume = 0.78 },
+				{ Id = 9114030290, From = 0, To = 0.7, Volume = 1.32 },
+				{ Id = 9114030325, From = 0.5, To = 1.4, Volume = 0.66 },
+				{ Id = 9114030432, From = 0.02, To = 0.8, Volume = 1.11 },
+				{ Id = 9114029937, From = 0, To = 0.6, Volume = 2.58 },
+			},
+		},
+		VictimChoke = {
+			Volume = 0.55,
+			Distance = 50,
+			Speed = NumberRange.new(0.92, 1.02),
+			Clips = {
+				{ Id = 9114554185, From = 0.2, To = 2.9, Volume = 0.78 },
+				{ Id = 9125583637, From = 0.25, To = 1.25, Volume = 3.73 },
+				{ Id = 9120445207, From = 0, To = 0.6, Volume = 1.45 },
+				{ Id = 9120445392, From = 0, To = 0.5, Volume = 0.81 },
+			},
+		},
+		VictimDie = {
+			Volume = 0.6,
+			Distance = 70,
+			Speed = NumberRange.new(0.9, 1),
+			Clips = {
+				{ Id = 9113799209, From = 0.03, To = 0.6, Volume = 1.22 },
+				{ Id = 9113799409, From = 0.17, To = 1.2, Volume = 3.41 },
+				{ Id = 9113798780, From = 0.02, To = 0.6, Volume = 0.89 },
+				{ Id = 9114030165, From = 0.06, To = 0.8, Volume = 0.32 },
+			},
+		},
+		VictimRelief = {
+			Volume = 0.5,
+			Distance = 40,
+			Speed = NumberRange.new(0.95, 1.05),
+			Clips = {
+				{ Id = 9125572450, From = 0.1, To = 0.9, Volume = 1.05 },
+				{ Id = 9125572759, From = 0, To = 0.7, Volume = 1.68 },
+			},
+		},
+		ClothStruggle = {
+			Volume = 0.4,
+			Distance = 30,
+			Speed = NumberRange.new(0.95, 1.1),
+			Clips = {
+				{ Id = 9113534108, From = 0.02, To = 0.65, Volume = 1.97 },
+				{ Id = 9113823112, From = 0.18, To = 0.6, Volume = 2.49 },
+				{ Id = 9113824050, From = 0.82, To = 1.3, Volume = 3.02 },
+				{ Id = 9113823418, From = 0.26, To = 0.8, Volume = 2.87 },
+				{ Id = 9113533010, From = 0, To = 0.5, Volume = 3.01 },
+			},
+		},
+		MuffleGrab = {
+			Volume = 0.5,
+			Distance = 40,
+			Speed = NumberRange.new(0.9, 1),
+			Clips = {
+				{ Id = 9113534863, From = 0, To = 0.5, Volume = 0.63 },
+				{ Id = 9113482967, From = 0, To = 0.5, Volume = 0.77 },
+			},
+		},
+		Bandage = {
+			Volume = 0.5,
+			Distance = 35,
+			Speed = NumberRange.new(1, 1),
+			Clips = {
+				{ Id = 9113266071, From = 0.03, To = 2.6, Volume = 3.54 },
+				{ Id = 9113266090, From = 0, To = 2.8, Volume = 4.59 },
+			},
+		},
+		Heartbeat = {
+			Volume = 0.7,
+			Speed = NumberRange.new(0.75, 0.75),
+			Clips = {
+				{ Id = 9119882039, From = 0.03, To = 0.6, Volume = 1.16 },
+				{ Id = 9113042060, From = 0.03, To = 0.6, Volume = 1.72 },
+			},
+		},
+	} :: { [string]: Types.SoundCue },
+}
