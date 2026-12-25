@@ -25,6 +25,12 @@ local function findBloodAppearance(torsos: Instance, torsoName: string): (Instan
 	return blood, if blood then blood:FindFirstChildWhichIsA("SurfaceAppearance") else nil
 end
 
+local function findBloodDecal(torsos: Instance, torsoName: string): Decal?
+	local torso = torsos:FindFirstChild(torsoName)
+	local limb = if torso then torso:FindFirstChild("Limb") else nil
+	return if limb then limb:FindFirstChild("Blood") :: Decal? else nil
+end
+
 -- A SurfaceAppearance's texture cannot be changed in game, so the whole thing is swapped.
 local function replaceBrokenBlood(gibPack: Instance)
 	local torsos = gibPack:FindFirstChild("Torso")
@@ -35,11 +41,16 @@ local function replaceBrokenBlood(gibPack: Instance)
 	if not workingAppearance then
 		return
 	end
+	local workingDecal = findBloodDecal(torsos, GibConfig.BloodSourceTorso)
 	for _, torsoName in GibConfig.BrokenBloodTorsos do
 		local blood, brokenAppearance = findBloodAppearance(torsos, torsoName)
 		if blood and brokenAppearance then
 			brokenAppearance:Destroy()
 			workingAppearance:Clone().Parent = blood
+		end
+		local brokenDecal = findBloodDecal(torsos, torsoName)
+		if workingDecal and brokenDecal then
+			brokenDecal.Texture = workingDecal.Texture
 		end
 	end
 end
