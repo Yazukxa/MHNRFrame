@@ -126,4 +126,44 @@ export type PreloadController = {
 	WaitUntilComplete: (self: PreloadController) -> (),
 }
 
+export type MonsterHold = {
+	Character: Model,
+	Mode: string,
+	Grip: BasePart,
+	Trove: Trove,
+}
+
+export type MonsterBody = {
+	Character: Model,
+	Humanoid: Humanoid,
+	RootPart: BasePart,
+	Owner: Player?,
+	Held: MonsterHold?,
+	IsRushing: boolean,
+	Rush: (self: MonsterBody) -> boolean,
+	Attack: (self: MonsterBody) -> boolean,
+	Grab: (self: MonsterBody, mode: string) -> boolean,
+	Release: (self: MonsterBody, stunDuration: number?) -> boolean,
+	Throw: (self: MonsterBody, direction: Vector3) -> boolean,
+	Rip: (self: MonsterBody) -> boolean,
+	Destroy: (self: MonsterBody) -> (),
+}
+
+export type MonsterService = {
+	SetMonster: (self: MonsterService, player: Player, isMonster: boolean) -> (),
+	IsMonster: (self: MonsterService, player: Player) -> boolean,
+	GetBody: (self: MonsterService, player: Player) -> MonsterBody?,
+}
+
+export type GoreService = {
+	Bleed: (self: GoreService, character: Model, amount: number) -> (),
+	Dismember: (self: GoreService, character: Model, limbName: string) -> boolean,
+	DismemberRandom: (self: GoreService, character: Model, count: number, protectedPart: BasePart?) -> number,
+}
+
+export type DummyService = {
+	Spawn: (self: DummyService, groundCFrame: CFrame) -> Model?,
+	Clear: (self: DummyService) -> number,
+}
+
 return {}

@@ -1,0 +1,96 @@
+local Workspace = game:GetService("Workspace")
+
+local Ragdoll = {}
+
+local RAGDOLL_ATTRIBUTE = "IsRagdolled"
+local RAGDOLL_TAG_ATTRIBUTE = "RagdollPart"
+local ROOT_PART_NAME = "HumanoidRootPart"
+local LIMIT_ANGLE = 60
+
+local function isRootJoint(joint: Motor6D): boolean
+	return joint.Part0 ~= nil and joint.Part0.Name == ROOT_PART_NAME
+end
+
+local function createAttachment(part: BasePart, offset: CFrame): Attachment
+	local attachment = Instance.new("Attachment")
+	attachment.Name = "RagdollAttachment"
+	attachment.CFrame = offset
+	attachment:SetAttribute(RAGDOLL_TAG_ATTRIBUTE, true)
+	attachment.Parent = part
+	return attachment
+end
+
+local function loosenJoint(joint: Motor6D)
+	local part0, part1 = joint.Part0, joint.Part1
+	if not part0 or not part1 then
+		return
+	end
+
+	local socket = Instance.new("BallSocketConstraint")
+	socket.Name = "RagdollSocket"
+	socket.Attachment0 = createAttachment(part0, joint.C0)
+	socket.Attachment1 = createAttachment(part1, joint.C1)
+	socket.LimitsEnabled = true
+	socket.UpperAngle = LIMIT_ANGLE
+	socket:SetAttribute(RAGDOLL_TAG_ATTRIBUTE, true)
+	socket.Parent = part1
+	joint.Enabled = false
+end
+
+function Ragdoll.IsActive(character: Model): boolean
+	return character:GetAttribute(RAGDOLL_ATTRIBUTE) == true
+end
+
+-- Whoever owns the parts simulates them. nil is the server.
+function Ragdoll.SetOwner(character: Model, owner: Player?)
+	-- Asking about ownership of a part outside Workspace is an error.
+	if not character:IsDescendantOf(Workspace) then
+		return
+	end
+	for _, descendant in character:GetDescendants() do
+		if descendant:IsA("BasePart") and descendant:CanSetNetworkOwnership() then
+			descendant:SetNetworkOwner(owner)
+		end
+	end
+end
+
+function Ragdoll.Enable(character: Model)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or Ragdoll.IsActive(character) then
+		return
+	end
+	character:SetAttribute(RAGDOLL_ATTRIBUTE, true)
+	humanoid.RequiresNeck = false
+	humanoid.AutoRotate = false
+	humanoid.PlatformStand = true
+
+	for _, descendant in character:GetDescendants() do
+		if descendant:IsA("Motor6D") and not isRootJoint(descendant) then
+			loosenJoint(descendant)
+		elseif descendant:IsA("AnimationConstraint") then
+			descendant.Enabled = false
+		elseif descendant:IsA("BasePart") and descendant.Parent == character then
+			descendant.CanCollide = descendant.Name ~= ROOT_PART_NAME
+		end
+	end
+end
+
+function Ragdoll.Disable(character: Model)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 or not Ragdoll.IsActive(character) then
+		return
+	end
+	character:SetAttribute(RAGDOLL_ATTRIBUTE, nil)
+
+	for _, descendant in character:GetDescendants() do
+		if descendant:GetAttribute(RAGDOLL_TAG_ATTRIBUTE) then
+			descendant:Destroy()
+		elseif descendant:IsA("Motor6D") or descendant:IsA("AnimationConstraint") then
+			descendant.Enabled = true
+		end
+	end
+	humanoid.AutoRotate = true
+	humanoid.PlatformStand = false
+end
+
+return Ragdoll

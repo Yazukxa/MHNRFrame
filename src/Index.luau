@@ -2,6 +2,9 @@ local Types = require(script.Parent.Types)
 
 export type Services = {
 	DataService: Types.DataService,
+	DummyService: Types.DummyService,
+	GoreService: Types.GoreService,
+	MonsterService: Types.MonsterService,
 	VFXService: Types.VFXService,
 	[string]: any,
 }
@@ -39,7 +42,12 @@ export type Common = {
 	AdminConfig: typeof(require(script.Parent.Common.Config.AdminConfig)),
 	AnimationConfig: typeof(require(script.Parent.Common.Config.AnimationConfig)),
 	DataConfig: typeof(require(script.Parent.Common.Config.DataConfig)),
+	DummyConfig: typeof(require(script.Parent.Common.Config.DummyConfig)),
+	GibConfig: typeof(require(script.Parent.Common.Config.GibConfig)),
+	GoreConfig: typeof(require(script.Parent.Common.Config.GoreConfig)),
+	MonsterConfig: typeof(require(script.Parent.Common.Config.MonsterConfig)),
 	PreloadConfig: typeof(require(script.Parent.Common.Config.PreloadConfig)),
+	Tags: typeof(require(script.Parent.Common.Enums.Tags)),
 	PlayerDataTemplate: Types.PlayerData,
 	[string]: any,
 }
@@ -54,6 +62,12 @@ export type Server = {
 	DataService: {
 		Data: Types.ClientRemoteProperty<Types.PlayerData?>,
 		Changed: Types.ClientRemoteSignal<{ string | number }, any>,
+	},
+	GoreService: {
+		Bled: Types.ClientRemoteSignal<BasePart?, number, number>,
+	},
+	MonsterService: {
+		ActionRequested: Types.ClientRemoteSignal<string, Vector3?>,
 	},
 	VFXService: {
 		Played: Types.ClientRemoteSignal<string, Types.VFXTarget, Types.VFXOptions?>,

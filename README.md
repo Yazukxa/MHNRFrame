@@ -523,6 +523,41 @@ trove:Clean()
 
 A trove cleans up Instances, connections, functions, threads, and any table with `Destroy`, `Disconnect` or `Clean`.
 
+## The monster
+
+A player is the monster. An admin can try it from the console (**F2**):
+
+| Command | What it does |
+| --- | --- |
+| `monster me` | makes you the monster, until `monster me false` |
+| `spawnDummy 3` | stands three test dummies in front of you; they come back after dying |
+| `clearDummies` | removes them |
+
+| Input | Gamepad | Action |
+| --- | --- | --- |
+| Left mouse | R2 | hit |
+| E | X | pick up and carry; while dragging, switch to carrying |
+| Q | Y | grab by the leg and drag; while carrying, switch to dragging |
+| Right mouse | L2 | throw whoever is held where the camera looks |
+| R | R1 | tear a limb off whoever is held |
+| G | B | let go |
+| Left Shift | L3 | burst of speed |
+
+Speeds, damage, reach and cooldowns are in `Common/Config/MonsterConfig`. A rig named `Monster` in `Server/Assets` becomes the monster's body; without one, the player's avatar is scaled up. The server decides every hit and grab.
+
+```lua
+Framework.Services.MonsterService:SetMonster(player, true)
+Framework.Services.DummyService:Spawn(CFrame.new(0, 0, 0))
+```
+
+`Server/Modules/MonsterBody` holds the abilities and only knows about a character, so an AI can use the same ones: `MonsterBody.new(rig)`, then `:Grab("Drag")`, `:Throw(direction)` and the rest.
+
+### Gore
+
+`Common/Config/GoreConfig` sets the `Level`: `Full`, `Light` (a little blood, nothing comes off) or `Off`. Full needs an 18+ rating on Roblox.
+
+`Common/Config/GibConfig` names the gib pack. It is looked for in `Server/Assets`, then in Workspace, and moved out of Workspace when the game starts. Every part or model directly inside it, or in folders inside it, is one gib. Scripts in the pack are removed.
+
 ## Getting it into a place
 
 - **Rojo**: `rojo serve`, then Connect in the Studio plugin. The Rojo version in `aftman.toml` has to match the plugin.
