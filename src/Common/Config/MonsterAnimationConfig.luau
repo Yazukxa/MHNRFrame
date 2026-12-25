@@ -22,6 +22,11 @@ return {
 	},
 	RigName = "AnimationRig", -- in Workspace, with the animations in its AnimSaves
 
+	-- How many studs a second each one covers at normal speed. It plays faster or slower to match the
+	-- ground, within the limits. If feet slide, lower the number.
+	GroundSpeeds = { Walk = 14, Run = 32, CrouchWalk = 7, DragWalk = 14 } :: { [string]: number },
+	PlaybackLimits = NumberRange.new(0.6, 1.8),
+
 	FadeTime = 0.15,
 	LandingDuration = 0.45,
 }

@@ -16,6 +16,7 @@ local CLIP_FOLDER_NAMES = { "MonsterClips", "MonsterDefaults" }
 local MONSTER_PREFIX = "Monster"
 local DEFAULT_ANIMATE_TIMEOUT = 5
 local MIN_MOVING_SPEED = 0.5
+local MIN_PLAYBACK_CHANGE = 0.1
 -- These play once. The rest repeat for as long as the monster keeps doing it.
 local ONE_SHOTS = { Jump = true, Landing = true }
 local AIRBORNE_STATES = {
@@ -102,6 +103,7 @@ local function animate(character: Model, trove: Types.Trove, isMonster: boolean)
 	local rootPart = character:WaitForChild("HumanoidRootPart") :: BasePart
 	local currentName: string? = nil
 	local currentHoldName: string? = nil
+	local currentTrack: AnimationTrack? = nil
 	local landedAt = 0
 
 	if isMonster then
@@ -120,13 +122,28 @@ local function animate(character: Model, trove: Types.Trove, isMonster: boolean)
 			AnimationHandler.Stop(character, previousAnimation, MonsterAnimationConfig.FadeTime)
 		end
 		currentName = animationName
+		currentTrack = nil
 		local animation = findAnimation(animationName, isMonster)
 		if animation then
-			AnimationHandler.Play(character, animation, {
+			currentTrack = AnimationHandler.Play(character, animation, {
 				Looped = not ONE_SHOTS[animationName],
 				FadeTime = MonsterAnimationConfig.FadeTime,
 				Priority = Enum.AnimationPriority.Movement,
 			})
+		end
+	end
+
+	-- Steps keep up with the ground, so feet do not slide.
+	local function matchSpeed(speed: number)
+		local groundSpeed = if currentName then MonsterAnimationConfig.GroundSpeeds[currentName] else nil
+		if not groundSpeed or not currentTrack then
+			return
+		end
+		local limits = MonsterAnimationConfig.PlaybackLimits
+		local playbackSpeed = math.clamp(speed / (groundSpeed * character:GetScale()), limits.Min, limits.Max)
+		-- Every change is sent to the other players, so small ones are left out.
+		if math.abs(currentTrack.Speed - playbackSpeed) > MIN_PLAYBACK_CHANGE then
+			currentTrack:AdjustSpeed(playbackSpeed)
 		end
 	end
 
@@ -178,6 +195,7 @@ local function animate(character: Model, trove: Types.Trove, isMonster: boolean)
 		if animationName ~= currentName then
 			play(animationName)
 		end
+		matchSpeed(speed)
 		setHold(
 			if holdMode == "Carry" then "CarryHold" elseif holdMode == "Drag" and not isMoving then "DragHold" else nil
 		)
