@@ -172,15 +172,19 @@ function VoiceService:SetHearsSelf(player: Player, hearsSelf: boolean)
 	player:SetAttribute(HEARS_SELF_ATTRIBUTE, hearsSelf or nil)
 end
 
-function VoiceService:Init()
-	-- Left on, everyone would also be heard a second time without effects.
-	VoiceChatService.EnableDefaultVoice = false
+-- Game scripts are not allowed to change these, so they are set in the place, by Rojo or by hand.
+local function checkSetting(settingName: string, expectedValue: any, problem: string)
+	local wasRead, value = pcall(function()
+		return (VoiceChatService :: any)[settingName]
+	end)
+	if wasRead and value ~= expectedValue then
+		warn(`{problem}. Set VoiceChatService.{settingName} to {expectedValue} in Studio's Properties window`)
+	end
 end
 
 function VoiceService:Start()
-	if (VoiceChatService :: any).UseAudioApi ~= (Enum :: any).AudioApiRollout.Enabled then
-		warn("Voice effects need VoiceChatService.UseAudioApi set to Enabled in Studio's Properties window")
-	end
+	checkSetting("UseAudioApi", (Enum :: any).AudioApiRollout.Enabled, "Voice effects will not work")
+	checkSetting("EnableDefaultVoice", false, "Everyone will also be heard a second time without voice effects")
 	Framework.OnPlayerAdded(onPlayerAdded)
 	Framework.OnCharacterAdded(onCharacterAdded)
 end

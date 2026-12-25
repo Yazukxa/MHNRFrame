@@ -606,7 +606,7 @@ Framework.Services.VoiceService:SetEffect(player, "Muffled", true)
 
 To hear one alone, run `testVoice me Monster` in the console (**F2**) and talk; `testVoice me Monster false` turns it off.
 
-It takes over from Roblox's default voice, so `VoiceChatService.EnableDefaultVoice` is turned off. `VoiceChatService.UseAudioApi` has to be `Enabled`. The place needs voice chat switched on under **Experience Settings > Communication**, and only players Roblox lets use voice can talk.
+It takes over from Roblox's default voice, so `VoiceChatService` needs `EnableDefaultVoice` off and `UseAudioApi` set to `Enabled`. Rojo sets both; without Rojo, set them in the Properties window, because scripts are not allowed to. The place needs voice chat switched on under **Experience Settings > Communication**, and only players Roblox lets use voice can talk.
 
 ## Covering someone's mouth
 
