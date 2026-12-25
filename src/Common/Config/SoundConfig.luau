@@ -719,6 +719,203 @@ return {
 			},
 		},
 
+		-- Haunting the house
+		HauntStep = {
+			Volume = 0.8,
+			Distance = 60,
+			Speed = NumberRange.new(0.6, 0.68),
+			Also = { FloorCreak = 0.12 },
+			Clips = {
+				{ Id = 9113481039, From = 0, To = 0.5, Volume = 3.85 },
+				{ Id = 9113481994, From = 0.07, To = 0.8, Volume = 3.23 },
+				{ Id = 9113535176, From = 0, To = 0.8, Volume = 1.45 },
+			},
+		},
+		FloorCreak = {
+			Volume = 0.6,
+			Distance = 45,
+			Speed = NumberRange.new(0.75, 0.9),
+			Clips = {
+				{ Id = 9114493757, From = 0.14, To = 0.95, Volume = 3.83 },
+				{ Id = 9114496277, From = 0.3, To = 0.7, Volume = 9.00 },
+				{ Id = 9114495966, From = 0.2, To = 1.1, Volume = 9.00 },
+			},
+		},
+		HauntKnock = { Also = { WoodKnock = { 0, 0.8, 1.6 } } },
+		WoodKnock = {
+			Volume = 0.9,
+			Distance = 80,
+			Speed = NumberRange.new(0.72, 0.76),
+			Clips = {
+				{ Id = 9120918492, From = 0, To = 0.35, Volume = 1.43 },
+				{ Id = 9120918492, From = 0.68, To = 1.05, Volume = 1.40 },
+			},
+		},
+		HauntThud = {
+			Volume = 1,
+			Distance = 110,
+			Speed = NumberRange.new(0.6, 0.7),
+			Clips = {
+				{ Id = 9114543259, From = 0.7, To = 1.15, Volume = 0.50 },
+				{ Id = 9114543350, From = 0.66, To = 1.2, Volume = 1.30 },
+				{ Id = 9113526471, From = 0.25, To = 0.9, Volume = 1.40 },
+			},
+		},
+		HauntCreak = {
+			Volume = 0.7,
+			Distance = 70,
+			Speed = NumberRange.new(0.82, 0.92),
+			Clips = {
+				{ Id = 9114145395, From = 2, To = 4.3, Volume = 10.00 },
+				{ Id = 9114145202, From = 1.5, To = 3.8, Volume = 10.00 },
+				{ Id = 9120838961, From = 3, To = 4.95, Volume = 10.00 },
+			},
+		},
+		HauntSlam = {
+			Volume = 1.3,
+			Distance = 160,
+			Speed = NumberRange.new(0.72, 0.82),
+			Also = { DoorPound = 0, DoorLatch = 0.04 },
+			Clips = {
+				{ Id = 9114135971, From = 0.19, To = 0.7, Volume = 1.75 },
+				{ Id = 9114153270, From = 0.34, To = 0.9, Volume = 2.26 },
+			},
+		},
+		LightDie = {
+			Volume = 0.6,
+			Distance = 60,
+			Speed = NumberRange.new(1, 1.2),
+			IsFading = true,
+			Also = { BulbPop = 0.02 },
+			Clips = {
+				{ Id = 9116276288, From = 0, To = 0.4, Volume = 0.88 },
+				{ Id = 9116275998, From = 0.4, To = 0.9, Volume = 0.74 },
+				{ Id = 9116279339, From = 0, To = 0.4, Volume = 2.45 },
+			},
+		},
+		BulbPop = {
+			Volume = 0.4,
+			Distance = 60,
+			Speed = NumberRange.new(1.1, 1.3),
+			Clips = {
+				{ Id = 9114592716, From = 0.39, To = 0.8, Volume = 2.28 },
+				{ Id = 9114592237, From = 0.5, To = 0.8, Volume = 1.71 },
+			},
+		},
+
+		-- Hiding, and the flashlight
+		HideDoor = {
+			Volume = 0.35,
+			Distance = 30,
+			Speed = NumberRange.new(0.9, 1),
+			Also = { DoorLatch = 0.7 },
+			Clips = {
+				{ Id = 9120839174, From = 0.5, To = 1.2, Volume = 9.00 },
+				{ Id = 9120839364, From = 0.9, To = 1.8, Volume = 9.00 },
+			},
+		},
+		HideBreath = {
+			Volume = 0.3,
+			Distance = 22,
+			Speed = NumberRange.new(0.85, 0.95),
+			Clips = {
+				{ Id = 9125572110, From = 0.36, To = 1.6, Volume = 2.59 },
+				{ Id = 9125572989, From = 0.5, To = 1.6, Volume = 3.75 },
+				{ Id = 9113586144, From = 0.05, To = 0.6, Volume = 9.00 },
+			},
+		},
+		HideGasp = {
+			Volume = 0.6,
+			Distance = 40,
+			Speed = NumberRange.new(1, 1.1),
+			Clips = {
+				{ Id = 9125572450, From = 0.06, To = 0.7, Volume = 2.05 },
+				{ Id = 9125572759, From = 0.02, To = 0.7, Volume = 4.17 },
+				{ Id = 9114029789, From = 0, To = 0.7, Volume = 1.22 },
+			},
+		},
+		FlashlightClick = {
+			Volume = 0.35,
+			Distance = 25,
+			Speed = NumberRange.new(0.95, 1.05),
+			Clips = {
+				{ Id = 9114480271, From = 0.17, To = 0.35, Volume = 6.00 },
+				{ Id = 9114480269, From = 0.11, To = 0.35, Volume = 6.00 },
+			},
+		},
+		FlashlightFail = {
+			Volume = 0.45,
+			Distance = 35,
+			Speed = NumberRange.new(1, 1.15),
+			IsFading = true,
+			Clips = {
+				{ Id = 9114235460, From = 0.18, To = 1.2, Volume = 1.61 },
+				{ Id = 9114235503, From = 0.27, To = 0.9, Volume = 2.12 },
+			},
+		},
+
+		-- Stings, inside one player's head. Their clips are turned down so that all the layers of one
+		-- together stay under full volume, so keep each Volume here at 1 or less.
+		HauntWhisper = {
+			Volume = 0.6,
+			Speed = NumberRange.new(0.8, 0.92),
+			Clips = {
+				{ Id = 9114228524, From = 0.13, To = 1.9, Volume = 3.96 },
+				{ Id = 9126213993, From = 0.26, To = 2.1, Volume = 3.29 },
+				{ Id = 9126214321, From = 0.45, To = 2.1, Volume = 2.72 },
+				{ Id = 9126213995, From = 0.22, To = 1.8, Volume = 4.31 },
+				{ Id = 9126214611, From = 0.34, To = 2, Volume = 4.69 },
+			},
+		},
+		GlimpseSting = {
+			Volume = 1,
+			Speed = NumberRange.new(0.6, 0.66),
+			IsFading = true,
+			Clips = {
+				{ Id = 9120574812, From = 0.2, To = 1.2, Volume = 0.72 },
+				{ Id = 9120574824, From = 0.4, To = 1.4, Volume = 0.45 },
+				{ Id = 9120575099, From = 0.1, To = 1.1, Volume = 0.59 },
+			},
+		},
+		BehindSting = {
+			Volume = 1,
+			Speed = NumberRange.new(0.8, 0.88),
+			IsFading = true,
+			Also = { StingBoom = 0 },
+			Clips = {
+				{ Id = 9117323309, From = 0.09, To = 1.6, Volume = 0.75 },
+				{ Id = 9117323019, From = 0.03, To = 1.4, Volume = 0.85 },
+				{ Id = 9117323053, From = 0.06, To = 1.1, Volume = 0.93 },
+			},
+		},
+		CatchSting = {
+			Volume = 1,
+			Speed = NumberRange.new(0.9, 0.95),
+			IsFading = true,
+			Also = { StingBoom = 0, StingScream = 0 },
+			Clips = {
+				{ Id = 9117323309, From = 0.09, To = 1.6, Volume = 0.52 },
+				{ Id = 9117323076, From = 0.06, To = 1.6, Volume = 0.76 },
+			},
+		},
+		StingBoom = {
+			Volume = 1,
+			Speed = NumberRange.new(0.7, 0.75),
+			IsFading = true,
+			Clips = {
+				{ Id = 9119661508, From = 0.14, To = 1.3, Volume = 0.47 },
+				{ Id = 9119661511, From = 0.11, To = 1.3, Volume = 0.48 },
+			},
+		},
+		StingScream = {
+			Volume = 1,
+			Speed = NumberRange.new(1.05, 1.15),
+			IsFading = true,
+			Clips = {
+				{ Id = 9114195817, From = 0.13, To = 1.8, Volume = 0.67 },
+			},
+		},
+
 		-- The layers that wounds are built from
 		GoreBoom = {
 			Volume = 1.2,
