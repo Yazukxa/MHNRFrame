@@ -6,6 +6,7 @@ local Framework = require(script:FindFirstAncestor("MainModule"))
 local Types = require(script:FindFirstAncestor("MainModule").Types)
 
 local FightConfig = Framework.Common.FightConfig
+local SurvivorConfig = Framework.Common.SurvivorConfig
 local Tags = Framework.Common.Tags
 
 local ITEMS = FightConfig.Items
@@ -221,7 +222,12 @@ local function findSwingTarget(character: Model): Types.MonsterBody?
 	end)
 end
 
-local function swing(character: Model, heldItem: HeldItem)
+local function swing(character: Model, heldItem: HeldItem): boolean
+	-- Someone fighting for their life finds the strength.
+	local hasStrength = Framework.Services.SurvivorService:Spend(character, SurvivorConfig.Stamina.SwingCost)
+	if not hasStrength and not getEngagedBody(character) then
+		return false
+	end
 	heldItem.ReadyAt = Workspace:GetServerTimeNow() + ITEMS.Weapon.Cooldown
 	Framework.Services.FightService:Animate(character, "WeaponSwing")
 	playSound("Swing", character)
@@ -246,6 +252,7 @@ local function swing(character: Model, heldItem: HeldItem)
 			discard(character)
 		end
 	end)
+	return true
 end
 
 local function createEmitter(texture: string, part: BasePart): ParticleEmitter
@@ -387,7 +394,7 @@ function FightItemService:Use(character: Model, direction: Vector3): boolean
 		return false
 	end
 	if heldItem.Kind == "Weapon" then
-		swing(character, heldItem)
+		return swing(character, heldItem)
 	elseif heldItem.Kind == "Flare" then
 		throwFlare(character, heldItem, direction)
 	else
@@ -429,6 +436,9 @@ local function updateTraps(now: number)
 		playSound("TrapSnap", body.Character)
 		Framework.Services.GoreService:Bleed(body.Character, 0.6, Vector3.yAxis, "Left Leg")
 		task.delay(ITEMS.BearTrap.StunDuration, function()
+			if Framework.Services.MonsterService:GetBodyOf(body.Character) == body then
+				FightService:Stagger(body, ITEMS.BearTrap.LimpMultiplier, ITEMS.BearTrap.LimpDuration)
+			end
 			trap.Item:Destroy()
 		end)
 	end
