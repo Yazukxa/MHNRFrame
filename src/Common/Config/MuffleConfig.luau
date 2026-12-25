@@ -8,8 +8,8 @@ return {
 	StruggleInterval = 0.12, -- presses faster than this do not count
 	EscapeCooldown = 4, -- how long someone waits after a victim breaks free of them
 
-	-- The asset ids once published. While one is 0, Studio plays the animation with that name in
-	-- AnimationRig, the same way the monster's do.
+	-- The asset ids once published. While one is 0, Studio plays the unpublished animation with
+	-- that name in Assets/Animations or AnimationRig. They fit R6 characters only.
 	AnimationIds = {
 		MuffleHold = 0,
 		Muffled = 0,

@@ -12,16 +12,14 @@ local MuffleService = Framework.Server.MuffleService
 local ACTION_NAME = "Muffle"
 local INPUTS = { Enum.KeyCode.F, Enum.KeyCode.DPadUp }
 local MUFFLED_ATTRIBUTE = "IsMuffled"
-local CLIPS_NAME = "MonsterClips" -- where MonsterAnimationService puts the animations saved in the rig
 
 local MuffleController = {}
 
 local animations: { [string]: Animation } = {}
 
 local function loadAnimations()
-	local clips = Framework.Assets.Animations:FindFirstChild(CLIPS_NAME)
 	for animationName, assetId in MuffleConfig.AnimationIds :: { [string]: number } do
-		local clip = if clips then clips:FindFirstChild(animationName) else nil
+		local clip = Framework.Assets.Animations:FindFirstChild(animationName, true)
 		local animationId: string? = nil
 		if assetId ~= 0 then
 			animationId = `rbxassetid://{assetId}`
