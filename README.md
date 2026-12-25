@@ -586,6 +586,24 @@ A part named `HandSpike` in `Server/Assets`, pointing down, replaces the plain s
 
 `Common/Config/GibConfig` names the gib pack and says how it is laid out. It is looked for in `Server/Assets`, then in Workspace, and moved out of Workspace when the game starts. Scripts in it are removed. A lost limb leaves a stump from `Limbs`, a lost head becomes one from `Head`, some kills open the torso with one from `Torso`, and chunks from `GFX` fly off. The pack fits R6 bodies; an R15 one still loses limbs, but gets no stump or torn torso.
 
+## Atmosphere
+
+A night in the forest, made on each player's own screen while the game runs. It never changes the Lighting saved in the place, and turning it off puts everything back.
+
+- **Night, fog and colour:** low moonlight, drifting fog and drained colour. The monster sees better in the dark.
+- **Sound:** wind that gusts, insects, owls, branches snapping, and a house that creaks. Indoors, the outside goes muffled.
+- **Dread:** as the monster nears, the insects stop first. Then come a low drone and a heartbeat, and colour drains away. A crouching monster gives much less warning.
+- **Camera:** a slight sway and step, stronger with dread.
+
+`atmosphere false` in the console turns it off for everyone, and `atmosphere true` turns it back on. `Common/Config/AtmosphereConfig` has a switch for each part and every number. To light the map by hand, set `HasLighting` to `false` and the rest keeps working.
+
+Two tags are for the map. Add them in Studio's Properties window:
+
+| Tag | On | What it does |
+| --- | --- | --- |
+| `FlickerLight` | a light, or anything with lights inside | flickers and cuts out as the monster comes near |
+| `IndoorZone` | invisible parts filling the rooms | says exactly where indoors is; without any, the game looks for a roof and walls |
+
 ## Voice
 
 Players' voices go through `VoiceService`, which changes them while something is happening to the speaker:

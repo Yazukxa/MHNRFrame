@@ -44,6 +44,7 @@ export type Shared = {
 export type Common = {
 	AdminConfig: typeof(require(script.Parent.Common.Config.AdminConfig)),
 	AnimationConfig: typeof(require(script.Parent.Common.Config.AnimationConfig)),
+	AtmosphereConfig: typeof(require(script.Parent.Common.Config.AtmosphereConfig)),
 	DataConfig: typeof(require(script.Parent.Common.Config.DataConfig)),
 	BleedOutConfig: typeof(require(script.Parent.Common.Config.BleedOutConfig)),
 	DummyConfig: typeof(require(script.Parent.Common.Config.DummyConfig)),
