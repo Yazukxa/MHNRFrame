@@ -6,7 +6,7 @@ return {
 	HasLighting = true, -- night, fog and colour. Turn off to light the map by hand
 	HasAmbience = true, -- wind, insects, distant noises, creaks
 	HasDread = true, -- what survivors feel as the monster gets close
-	HasCameraSway = true,
+	HasCameraSway = false, -- a slight handheld sway and step
 	HasLightFlicker = true,
 
 	-- Any property of Lighting that game scripts may set, which leaves out LightingStyle.
