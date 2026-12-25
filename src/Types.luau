@@ -193,6 +193,17 @@ export type MuffleService = {
 	Stop: (self: MuffleService, player: Player) -> boolean,
 }
 
+export type BleedOutService = {
+	Downed: Signal<Model>,
+	Revived: Signal<Model, Player>,
+	IsDowned: (self: BleedOutService, character: Model) -> boolean,
+	Down: (self: BleedOutService, character: Model) -> boolean,
+	LoseLimb: (self: BleedOutService, character: Model) -> (),
+	Wound: (self: BleedOutService, character: Model, healthPerSecond: number, duration: number) -> (),
+	Damage: (self: BleedOutService, character: Model, amount: number) -> boolean,
+	Revive: (self: BleedOutService, character: Model, helper: Player) -> boolean,
+}
+
 export type DummyService = {
 	Spawn: (self: DummyService, groundCFrame: CFrame) -> Model?,
 	Clear: (self: DummyService) -> number,
