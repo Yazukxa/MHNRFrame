@@ -11,39 +11,40 @@ return {
 
 	-- Any property of Lighting.
 	Lighting = {
+		LightingStyle = Enum.LightingStyle.Realistic,
 		ClockTime = 1.6,
 		GeographicLatitude = 35, -- keeps the moon low enough for long shadows
-		Brightness = 1.4, -- moonlight
-		Ambient = Color3.fromRGB(7, 8, 11), -- under a roof
-		OutdoorAmbient = Color3.fromRGB(24, 29, 38), -- under the sky
-		EnvironmentDiffuseScale = 0.35,
+		Brightness = 5, -- moonlight
+		Ambient = Color3.fromRGB(44, 48, 56), -- under a roof
+		OutdoorAmbient = Color3.fromRGB(72, 80, 94), -- under the sky
+		EnvironmentDiffuseScale = 0.5,
 		EnvironmentSpecularScale = 0.4,
-		ExposureCompensation = 0.15,
+		ExposureCompensation = 0.7,
 		ShadowSoftness = 0.3,
 		GlobalShadows = true,
 	},
 	-- Any property of Atmosphere.
 	Fog = {
-		Density = 0.42,
+		Density = 0.55,
 		Offset = 0,
-		Color = Color3.fromRGB(72, 82, 96),
-		Decay = Color3.fromRGB(16, 19, 26),
+		Color = Color3.fromRGB(104, 106, 108),
+		Decay = Color3.fromRGB(40, 42, 46),
 		Glare = 0,
-		Haze = 2,
+		Haze = 2.4,
 	},
 	FogDrift = 0.03, -- how far Density wanders, so the fog never sits still
 	FogDriftPeriod = 40, -- seconds
-	IndoorFogDensity = 0.2,
-	IndoorExposure = -0.1, -- added while under a roof
+	IndoorFogDensity = 0.25,
+	IndoorExposure = 0.3, -- added while under a roof, as if eyes got used to the dark
 
 	-- Any property of ColorCorrectionEffect.
 	Color = {
 		Brightness = 0,
-		Contrast = 0.1,
-		Saturation = -0.22,
-		TintColor = Color3.fromRGB(225, 234, 245),
+		Contrast = 0.05, -- much more turns the dark parts solid black
+		Saturation = -0.35,
+		TintColor = Color3.fromRGB(236, 238, 240),
 	},
-	MonsterExposure = 0.7, -- added for the monster, who sees better in the dark
+	MonsterExposure = 0.5, -- added for the monster, who sees better in the dark
 
 	-- The game works out whether a player is indoors from the roof and walls around them.
 	-- Parts tagged IndoorZone replace that: once there is one, indoors means inside one of them.
@@ -111,8 +112,8 @@ return {
 		StartsAt = 0.25, -- of full dread
 		BeatsPerMinute = NumberRange.new(58, 135),
 	},
-	DreadSaturation = -0.4, -- added at full dread
-	DreadContrast = 0.12,
+	DreadSaturation = -0.25, -- added at full dread
+	DreadContrast = 0.04,
 
 	-- Angles in degrees.
 	SwayAngle = 0.25, -- standing still
