@@ -19,6 +19,10 @@ return {
 		Drag = { "Grab", "MonsterGrowl" },
 		Throw = { "MonsterLunge" },
 		Rip = { "MonsterGrowl" },
+		ShakeOff = { "ShakeOff" },
+		Staggered = { "MonsterGrowl" },
+		Toppled = { "MonsterPain", "BodySmash" },
+		Trapped = { "MonsterPain" },
 
 		Kill = { "MonsterLunge" },
 		HeadRip = { "MonsterLunge", "BoneStrain" },

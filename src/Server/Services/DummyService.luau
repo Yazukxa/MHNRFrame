@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local Framework = require(script:FindFirstAncestor("MainModule"))
+local Types = require(script:FindFirstAncestor("MainModule").Types)
 
 local DummyConfig = Framework.Common.DummyConfig
 local SurvivorConfig = Framework.Common.SurvivorConfig
@@ -69,6 +70,17 @@ function DummyService:Kill()
 			end)
 		end
 	end
+end
+
+-- Returns how many got on.
+function DummyService:Climb(body: Types.MonsterBody, wantedCount: number): number
+	local count = 0
+	for dummy in dummies do
+		if count < wantedCount and Framework.Services.ClimbService:HopOn(dummy, body) then
+			count += 1
+		end
+	end
+	return count
 end
 
 function DummyService:Clear(): number

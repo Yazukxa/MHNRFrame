@@ -183,7 +183,8 @@ export type MonsterBody = {
 	Connected: Signal<string, Model>,
 	Shook: Signal<string>,
 	SetSlow: (self: MonsterBody, slowName: string, multiplier: number?) -> (),
-	Stun: (self: MonsterBody, duration: number) -> boolean,
+	CanAct: (self: MonsterBody) -> boolean,
+	Stun: (self: MonsterBody, duration: number, moveName: string?) -> boolean,
 	ToggleSpike: (self: MonsterBody) -> boolean,
 	Kill: (self: MonsterBody, wantedKillName: string?) -> boolean,
 	Rush: (self: MonsterBody) -> boolean,
@@ -200,6 +201,51 @@ export type MonsterService = {
 	SetMonster: (self: MonsterService, player: Player, isMonster: boolean) -> (),
 	IsMonster: (self: MonsterService, player: Player) -> boolean,
 	GetBody: (self: MonsterService, player: Player) -> MonsterBody?,
+	AddBody: (self: MonsterService, character: Model, owner: Player?) -> MonsterBody,
+	RemoveBody: (self: MonsterService, character: Model) -> (),
+	GetBodyOf: (self: MonsterService, character: Model) -> MonsterBody?,
+	GetHolder: (self: MonsterService, character: Model) -> MonsterBody?,
+}
+
+export type FightService = {
+	IsAbleBodied: (self: FightService, character: Model) -> boolean,
+	IsFree: (self: FightService, character: Model) -> boolean,
+	FindMonster: (
+		self: FightService,
+		position: Vector3,
+		reach: number,
+		filter: ((torso: BasePart) -> boolean)?
+	) -> MonsterBody?,
+	HasClearPath: (self: FightService, from: Vector3, to: Vector3, ignoredInstance: Instance?) -> boolean,
+	Animate: (self: FightService, character: Model, animationName: string) -> (),
+	Stun: (self: FightService, body: MonsterBody, duration: number, moveName: string) -> boolean,
+	Stagger: (self: FightService, body: MonsterBody, multiplier: number, duration: number) -> (),
+	Blind: (self: FightService, body: MonsterBody, duration: number) -> (),
+	Strike: (self: FightService, body: MonsterBody, direction: Vector3) -> (),
+	AddStruggle: (self: FightService, character: Model, amount: number) -> boolean,
+}
+
+export type ClimbService = {
+	CountRiders: (self: ClimbService, monster: Model) -> number,
+	GetMount: (self: ClimbService, character: Model) -> MonsterBody?,
+	GetLoosestRider: (self: ClimbService, monster: Model) -> Model?,
+	HopOn: (self: ClimbService, character: Model, wantedBody: MonsterBody?) -> boolean,
+	LetGo: (self: ClimbService, character: Model) -> boolean,
+	ThrowOff: (self: ClimbService, character: Model) -> boolean,
+	Shake: (self: ClimbService, body: MonsterBody) -> (),
+	HoldOn: (self: ClimbService, character: Model) -> (),
+}
+
+export type FightItemService = {
+	Give: (self: FightItemService, character: Model, kind: string, mapItem: PVInstance?) -> boolean,
+	Place: (self: FightItemService, item: PVInstance, kind: string, cframe: CFrame) -> (),
+	Drop: (self: FightItemService, character: Model) -> boolean,
+	Use: (self: FightItemService, character: Model, direction: Vector3) -> boolean,
+}
+
+export type TestMonsterService = {
+	Spawn: (self: TestMonsterService, groundCFrame: CFrame, hunts: boolean) -> Model,
+	Clear: (self: TestMonsterService) -> boolean,
 }
 
 export type GoreService = {
@@ -238,6 +284,7 @@ export type MuffleService = {
 
 export type DummyService = {
 	Spawn: (self: DummyService, groundCFrame: CFrame) -> Model?,
+	Climb: (self: DummyService, body: MonsterBody, wantedCount: number) -> number,
 	Kill: (self: DummyService) -> (),
 	Clear: (self: DummyService) -> number,
 }

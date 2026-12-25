@@ -24,6 +24,7 @@ local MonsterService = {
 }
 
 local bodies: { [Player]: Types.MonsterBody } = {}
+local bodiesByCharacter: { [Model]: Types.MonsterBody } = {}
 
 local function getDirection(body: Types.MonsterBody, value: any): Vector3
 	if typeof(value) == "Vector3" and value.Magnitude > 0.01 and value.Magnitude < 1000 then
@@ -120,24 +121,18 @@ local function becomeMonster(player: Player, character: Model)
 		swapToMonsterModel(player, character)
 		return
 	end
-	setCollisionGroup(character, MONSTER_GROUP)
-	local body = Framework.Modules.MonsterBody.new(character, player)
+	local body = MonsterService:AddBody(character, player)
 	bodies[player] = body
 	body.Performed:Connect(function(moveName: string)
 		MonsterService.Client.ActionPerformed:Fire(player, moveName)
-		Framework.Services.SoundEffectService:PlayMove(character, moveName)
 	end)
-	body.Connected:Connect(function(moveName: string, target: Model)
-		Framework.Services.SoundEffectService:PlayHit(target, moveName)
-	end)
-	character:AddTag(Tags.Monster)
 end
 
 local function removeBody(player: Player, character: Model)
 	local body = bodies[player]
 	if body and body.Character == character then
 		bodies[player] = nil
-		body:Destroy()
+		MonsterService:RemoveBody(character)
 	end
 end
 
@@ -201,6 +196,43 @@ function MonsterService:SetMonster(player: Player, isMonster: boolean)
 			(player :: any):LoadCharacterAsync()
 		end
 	end
+end
+
+-- Gives a character the monster's abilities. Without an owner, something other than a player drives it.
+function MonsterService:AddBody(character: Model, owner: Player?): Types.MonsterBody
+	setCollisionGroup(character, MONSTER_GROUP)
+	local body = Framework.Modules.MonsterBody.new(character, owner)
+	bodiesByCharacter[character] = body
+	body.Performed:Connect(function(moveName: string)
+		Framework.Services.SoundEffectService:PlayMove(character, moveName)
+	end)
+	body.Connected:Connect(function(moveName: string, target: Model)
+		Framework.Services.SoundEffectService:PlayHit(target, moveName)
+	end)
+	character:AddTag(Tags.Monster)
+	return body
+end
+
+function MonsterService:RemoveBody(character: Model)
+	local body = bodiesByCharacter[character]
+	if body then
+		bodiesByCharacter[character] = nil
+		body:Destroy()
+	end
+end
+
+function MonsterService:GetBodyOf(character: Model): Types.MonsterBody?
+	return bodiesByCharacter[character]
+end
+
+-- Whichever monster has hold of this character.
+function MonsterService:GetHolder(character: Model): Types.MonsterBody?
+	for _, body in bodiesByCharacter do
+		if body.Held and body.Held.Character == character then
+			return body
+		end
+	end
+	return nil
 end
 
 function MonsterService:GetBody(player: Player): Types.MonsterBody?
