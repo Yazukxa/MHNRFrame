@@ -428,10 +428,14 @@ function MonsterBody.Rip(self): boolean
 	local GoreService = Framework.Services.GoreService
 	GoreService:Bleed(character, 1)
 	-- The limb in the monster's hand stays on, or the rest would drop.
-	if GoreService:DismemberRandom(character, 1, held.Grip) == 0 then
-		self:ApplyKillEffect(character, "Head")
+	local lostCount, piece = GoreService:DismemberRandom(character, 1, held.Grip)
+	if lostCount == 0 then
+		piece = self:ApplyKillEffect(character, "Head")
 	else
 		Framework.Services.BleedOutService:LoseLimb(character)
+	end
+	if piece then
+		self:HoldPiece(piece, MonsterConfig.RipHoldDuration)
 	end
 	self.Performed:Fire("Rip")
 	return true

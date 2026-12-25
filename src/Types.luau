@@ -205,7 +205,7 @@ export type GoreService = {
 	Halve: (self: GoreService, character: Model) -> boolean,
 	CrushHead: (self: GoreService, character: Model) -> boolean,
 	Dismember: (self: GoreService, character: Model, limbName: string, hasNoStump: boolean?) -> (boolean, BasePart?),
-	DismemberRandom: (self: GoreService, character: Model, count: number, protectedPart: BasePart?) -> number,
+	DismemberRandom: (self: GoreService, character: Model, count: number, protectedPart: BasePart?) -> (number, BasePart?),
 }
 
 export type BleedOutService = {

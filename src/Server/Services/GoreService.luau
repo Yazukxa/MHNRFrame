@@ -228,8 +228,9 @@ function GoreService:CrushHead(character: Model): boolean
 	return true
 end
 
--- The limb with protectedPart in it is left on, and so is the head of anyone alive.
-function GoreService:DismemberRandom(character: Model, count: number, protectedPart: BasePart?): number
+-- The limb with protectedPart in it is left on, and so is the head of anyone alive. Returns how many came off,
+-- and a part of the last one.
+function GoreService:DismemberRandom(character: Model, count: number, protectedPart: BasePart?): (number, BasePart?)
 	local limbNames = {}
 	for limbName, partNames in LIMBS do
 		if limbName == "Head" and not isDead(character) then
@@ -242,15 +243,18 @@ function GoreService:DismemberRandom(character: Model, count: number, protectedP
 	Random.new():Shuffle(limbNames)
 
 	local severedCount = 0
+	local lastPiece: BasePart? = nil
 	for _, limbName in limbNames do
 		if severedCount >= count then
 			break
 		end
-		if self:Dismember(character, limbName) then
+		local isSevered, piece = self:Dismember(character, limbName)
+		if isSevered then
 			severedCount += 1
+			lastPiece = piece
 		end
 	end
-	return severedCount
+	return severedCount, lastPiece
 end
 
 function GoreService:Init()

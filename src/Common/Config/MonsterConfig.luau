@@ -18,6 +18,7 @@ return {
 
 	AttackDamage = 35,
 	AttackCooldown = 0.9,
+	RipHoldDuration = 0.7, -- how long a torn off limb stays in the hand
 	KnockbackSpeed = 40,
 	KnockbackDuration = 1.2,
 

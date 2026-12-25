@@ -12,48 +12,120 @@ return {
 	Cooldown = 1,
 
 	Kills = {
-		HeadRip = { From = "Held", IsSpike = false, Duration = 1.6, Hits = { { Time = 1.1, Effect = "Head" } } },
-		HeadCrush = { From = "Held", IsSpike = false, Duration = 1.8, Hits = { { Time = 1.2, Effect = "CrushHead" } } },
-		NeckSnap = { From = "Held", IsSpike = false, Duration = 1.1, Hits = { { Time = 0.6, Effect = "None" } } },
-		TearInHalf = { From = "Held", IsSpike = false, Duration = 2, Hits = { { Time = 1.4, Effect = "Halve" } } },
-		ChestPunch = { From = "Held", IsSpike = false, Duration = 1.3, Hits = { { Time = 0.7, Effect = "Torso" } } },
-		Dismantle = {
+		HeadRip = {
+			From = "Held",
+			IsSpike = false,
+			Duration = 2.6,
+			Hits = {
+				{ Time = 1.7, Effect = "Head", HeldUntil = 2.35 },
+			},
+		},
+		HeadCrush = {
+			From = "Held",
+			IsSpike = false,
+			Duration = 2.8,
+			Hits = {
+				{ Time = 1.9, Effect = "CrushHead" },
+			},
+		},
+		NeckSnap = {
+			From = "Held",
+			IsSpike = false,
+			Duration = 1.6,
+			Hits = {
+				{ Time = 0.8, Effect = "None" },
+			},
+		},
+		TearInHalf = {
 			From = "Held",
 			IsSpike = false,
 			Duration = 3,
 			Hits = {
-				{ Time = 0.6, Effect = "LeftArm" },
-				{ Time = 1.2, Effect = "RightArm" },
-				{ Time = 1.8, Effect = "LeftLeg" },
-				{ Time = 2.4, Effect = "Head" },
+				{ Time = 2.1, Effect = "Halve" },
+			},
+		},
+		ChestPunch = {
+			From = "Held",
+			IsSpike = false,
+			Duration = 2.3,
+			Hits = {
+				{ Time = 0.8, Effect = "Torso" },
+				{ Time = 1.6, Effect = "Blood" },
+			},
+		},
+		Dismantle = {
+			From = "Held",
+			IsSpike = false,
+			Duration = 4.4,
+			Hits = {
+				{ Time = 0.9, Effect = "LeftArm", HeldUntil = 1.2 },
+				{ Time = 1.75, Effect = "RightArm", HeldUntil = 2.05 },
+				{ Time = 2.6, Effect = "LeftLeg", HeldUntil = 2.9 },
+				{ Time = 3.6, Effect = "Head", HeldUntil = 4.1 },
 			},
 		},
 
-		SpikeImpale = { From = "Held", IsSpike = true, Duration = 1.8, Hits = { { Time = 0.7, Effect = "Torso" } } },
-		SpikeBehead = { From = "Held", IsSpike = true, Duration = 1.3, Hits = { { Time = 0.7, Effect = "Head" } } },
-		SpikeSplit = { From = "Held", IsSpike = true, Duration = 1.6, Hits = { { Time = 0.9, Effect = "Halve" } } },
+		SpikeImpale = {
+			From = "Held",
+			IsSpike = true,
+			Duration = 2.8,
+			Hits = {
+				{ Time = 0.9, Effect = "Torso" },
+				{ Time = 2.15, Effect = "Blood" },
+			},
+		},
+		SpikeBehead = {
+			From = "Held",
+			IsSpike = true,
+			Duration = 1.8,
+			Hits = {
+				{ Time = 0.8, Effect = "Head" },
+			},
+		},
+		SpikeSplit = {
+			From = "Held",
+			IsSpike = true,
+			Duration = 2.2,
+			Hits = {
+				{ Time = 1.1, Effect = "Halve" },
+			},
+		},
 
 		HeadStomp = {
 			From = "Downed",
 			IsSpike = false,
-			Duration = 1.2,
-			Hits = { { Time = 0.6, Effect = "CrushHead" } },
+			Duration = 2.1,
+			Hits = {
+				{ Time = 0.7, Effect = "CrushHead" },
+				{ Time = 1.35, Effect = "Blood" },
+			},
 		},
-		ChestStomp = { From = "Downed", IsSpike = false, Duration = 1.2, Hits = { { Time = 0.6, Effect = "Torso" } } },
+		ChestStomp = {
+			From = "Downed",
+			IsSpike = false,
+			Duration = 2,
+			Hits = {
+				{ Time = 0.7, Effect = "Torso" },
+			},
+		},
 		SpikeSkewer = {
 			From = "Downed",
 			IsSpike = true,
-			Duration = 1.3,
-			Hits = { { Time = 0.6, Effect = "CrushHead" } },
+			Duration = 2.3,
+			Hits = {
+				{ Time = 0.7, Effect = "CrushHead" },
+				{ Time = 1.15, Effect = "Blood" },
+				{ Time = 1.6, Effect = "Blood" },
+			},
 		},
 		SpikeCarve = {
 			From = "Downed",
 			IsSpike = true,
-			Duration = 2,
+			Duration = 2.8,
 			Hits = {
-				{ Time = 0.5, Effect = "LeftArm" },
-				{ Time = 1, Effect = "RightLeg" },
-				{ Time = 1.5, Effect = "Torso" },
+				{ Time = 0.6, Effect = "LeftArm" },
+				{ Time = 1.2, Effect = "RightLeg" },
+				{ Time = 1.9, Effect = "Torso" },
 			},
 		},
 	},
