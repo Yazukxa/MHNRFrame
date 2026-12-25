@@ -9,5 +9,9 @@ return {
 	Flare = "Flare", -- the same, to throw and blind it
 	BearTrap = "BearTrap", -- the same, to set on the ground and hold it
 	ItemPrompt = "ItemPrompt",
+	Door = "Door", -- put on door models in Studio, placed shut, with the model's pivot on the hinge
+	Pushable = "Pushable", -- put on furniture models in Studio for survivors to push in front of doors
+	DoorPrompt = "DoorPrompt",
+	PushPrompt = "PushPrompt",
 	Corpse = "Corpse", -- added on death; the monster can still grab and rip these
 }

@@ -618,6 +618,19 @@ To try it alone, use the console (**F2**):
 
 Anything else that stops the monster should go through `FightService:Stun(body, seconds, animationName)`, which respects the pause between stuns.
 
+### Doors and barricades
+
+Players open and shut doors with **E**, and the monster with **F** (D-pad up). A door the monster walks into while it rushes, carries or drags someone bursts open by itself.
+
+Survivors can push large furniture: **E** takes hold, it stays in front of them and turns with them, and **E** again lets go. A piece standing in front of a door, on either side, keeps it from moving. The monster gets through by hitting it or rushing at it. After `HitsToBreak` hits the furniture breaks, the door flies open, and the piece comes back to its place later.
+
+All the numbers are in `Common/Config/DoorConfig`. To try it alone, block a door, stand behind it, and run `spawnMonster` from the other side.
+
+| Tag | On | What it needs |
+| --- | --- | --- |
+| `Door` | a door model, placed shut | its pivot on the hinge; the attribute `OpenAngle` in degrees, negative to swing the other way; a part named `Leaf`; `StartsOpen` if it should |
+| `Pushable` | a furniture model | nothing else; what stands on top of it, in the same folder, moves with it |
+
 ### Animations
 
 `Common/Config/MonsterAnimationConfig` lists the movement animations, for R6 players and the monster alike: `Idle`, `Walk`, `Run` (also the monster's burst of speed), `Jump`, `Fall`, `Landing`, `CrouchIdle`, `CrouchWalk` and `DragWalk`, plus `Throw`. One with `Monster` in front, such as `MonsterWalk`, is the monster's own version. An animation named after another move (`Attack`, `SpikeAttack`, `SpikeOut`, `SpikeIn`, `Carry`, `Drag`, `Rip`, `Rush` or any kill in `KillConfig`) plays when the monster does it, and `CarryHold` and `DragHold` loop while it holds someone. `Assets/Animations/MonsterDefaults` fills in for any the rig does not have. All of them are published to the group that owns the game, and their asset ids are in that config. After editing one, publish it to the group again and update its id. With the id at 0, Studio plays the saved copy instead; a live game cannot.
