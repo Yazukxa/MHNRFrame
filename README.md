@@ -596,6 +596,8 @@ Each player's own machine draws the blood with [BloodEngine](https://github.com/
 
 `Common/Config/SoundConfig` has every sound effect in the game and says what sets each one off: `Moves` when the monster starts something, `Hits` when it connects, `Wounds` when a body is torn up, and `Cues` with the clips themselves. A cue picks one of its clips at random and can set off others with it, which is how a torn limb gets its tear, crack and drip. Copy an entry to add one. A new kill needs nothing: its wounds already have sounds, and `Kill` covers the start of it.
 
+`Gore` in the same file sets the bass, grit and loudness that every flesh and bone sound goes through, and `Hush` sets how far the outdoors drops away after a kill.
+
 To use your own sound, put a `Sound` with the cue's name in `Assets/Sounds`, or a folder with that name and a few Sounds in it. Those play instead.
 
 ```lua

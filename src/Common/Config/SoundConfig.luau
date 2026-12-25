@@ -69,6 +69,7 @@ return {
 		VictimChoke = NumberRange.new(2.5, 5),
 		ClothStruggle = NumberRange.new(0.5, 1.2),
 		KillScream = NumberRange.new(0.1, 0.3),
+		RunBreath = NumberRange.new(2, 4),
 		MuffledCry = NumberRange.new(1.5, 3.5),
 	},
 
@@ -718,7 +719,16 @@ return {
 				{ Id = 9113266090, From = 0, To = 2.8, Volume = 4.59 },
 			},
 		},
-		PanicBreath = {
+		RunBreath = {
+			Volume = 0.35,
+			Distance = 35,
+			Speed = NumberRange.new(1, 1.12),
+			Clips = {
+				{ Id = 9125572110, From = 0.35, To = 3.2, Volume = 1.68 },
+				{ Id = 9125572989, From = 0.45, To = 2.5, Volume = 2.03 },
+				{ Id = 9125573009, From = 2.3, To = 4.2, Volume = 3.90 },
+			},
+		},		PanicBreath = {
 			Volume = 0.8,
 			Speed = NumberRange.new(1, 1.12),
 			Clips = {

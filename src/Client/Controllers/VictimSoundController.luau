@@ -34,6 +34,7 @@ type Victim = {
 	Humanoid: Humanoid,
 	Cry: Sound?,
 	StretchSounds: { Sound },
+	IsPanting: boolean,
 	PreviousSpeed: number,
 	LastFallAt: number,
 }
@@ -131,6 +132,24 @@ local function onDownedChanged(victim: Victim)
 	end)
 end
 
+-- Out of breath, but only once they have been running for a moment.
+local function onRunningChanged(victim: Victim)
+	local character = victim.Character
+	if not character:GetAttribute("IsRunning") or victim.IsPanting then
+		return
+	end
+	victim.IsPanting = true
+	task.wait(SoundConfig.Intervals.RunBreath.Min)
+	Framework.Controllers.SoundEffectController:Repeat(SoundConfig.Intervals.RunBreath, function()
+		if not character:GetAttribute("IsRunning") or not isAlive(victim) then
+			victim.IsPanting = false
+			return false
+		end
+		cry(victim, "RunBreath")
+		return true
+	end)
+end
+
 -- Lasts as long as they are being pulled apart, because the monster can let go early.
 local function onStretchingChanged(victim: Victim)
 	for _, sound in victim.StretchSounds do
@@ -211,6 +230,7 @@ local function watch(character: Instance)
 		Humanoid = humanoid,
 		Cry = nil,
 		StretchSounds = {},
+		IsPanting = false,
 		PreviousSpeed = 0,
 		LastFallAt = 0,
 	}
@@ -230,6 +250,9 @@ local function watch(character: Instance)
 	end)
 	character:GetAttributeChangedSignal("IsMuffled"):Connect(function()
 		onMuffledChanged(victim)
+	end)
+	character:GetAttributeChangedSignal("IsRunning"):Connect(function()
+		onRunningChanged(victim)
 	end)
 	character:GetAttributeChangedSignal("IsStretching"):Connect(function()
 		onStretchingChanged(victim)
