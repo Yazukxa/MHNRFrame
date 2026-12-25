@@ -14,7 +14,6 @@ local MONSTER_ATTRIBUTE = "IsMonster"
 local DOWNED_ATTRIBUTE = "IsBleedingOut"
 local SOUND_GROUP_NAME = "SoundEffects"
 local FADE_CURVE = 1.5 -- hits hard, then lets go slowly
-local EDGE_ROTATIONS = { Left = 0, Top = 90, Right = 180, Bottom = 270 }
 
 -- Seeing someone die: sight and hearing close in, and come back over a few seconds.
 local ShockController = {}
@@ -22,8 +21,7 @@ local ShockController = {}
 type Effects = {
 	Color: ColorCorrectionEffect,
 	Blur: BlurEffect,
-	ScreenGui: ScreenGui,
-	Edges: { Frame },
+	Vignette: any,
 	Muffle: EqualizerSoundEffect?,
 }
 
@@ -86,44 +84,7 @@ local function getWitnessStrength(character: Model, position: Vector3): number
 	return if distance <= ShockConfig.BehindDistance then seenStrength * ShockConfig.BehindStrength else 0
 end
 
-local function createEdges(screenGui: ScreenGui): { Frame }
-	local size = ShockConfig.EdgeSize
-	local edges = {}
-	for name, rotation in EDGE_ROTATIONS do
-		local isSide = name == "Left" or name == "Right"
-		local edge = Instance.new("Frame")
-		edge.Name = name
-		edge.BackgroundColor3 = Color3.new(0, 0, 0)
-		edge.BackgroundTransparency = 1
-		edge.BorderSizePixel = 0
-		edge.Size = if isSide then UDim2.fromScale(size, 1) else UDim2.fromScale(1, size)
-		edge.Position = UDim2.fromScale(
-			if name == "Right" then 1 - size else 0,
-			if name == "Bottom" then 1 - size else 0
-		)
-		local gradient = Instance.new("UIGradient")
-		gradient.Rotation = rotation
-		gradient.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0),
-			NumberSequenceKeypoint.new(0.5, 0.6),
-			NumberSequenceKeypoint.new(1, 1),
-		})
-		gradient.Parent = edge
-		edge.Parent = screenGui
-		table.insert(edges, edge)
-	end
-	return edges
-end
-
 local function createEffects(): Effects
-	local screenGui = Instance.new("ScreenGui")
-	screenGui.Name = "Shock"
-	screenGui.IgnoreGuiInset = true
-	screenGui.ResetOnSpawn = false
-	screenGui.DisplayOrder = -2
-	screenGui.Enabled = false
-	screenGui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-
 	local color = Instance.new("ColorCorrectionEffect")
 	color.Name = "ShockColor"
 	color.Enabled = false
@@ -145,7 +106,7 @@ local function createEffects(): Effects
 		newMuffle.Parent = soundGroup
 		muffle = newMuffle
 	end
-	return { Color = color, Blur = blur, ScreenGui = screenGui, Edges = createEdges(screenGui), Muffle = muffle }
+	return { Color = color, Blur = blur, Vignette = Framework.Modules.Vignette.new("Shock", ShockConfig.EdgeSize), Muffle = muffle }
 end
 
 -- Plays inside this player's own head, so the deadened hearing leaves it alone.
@@ -173,10 +134,7 @@ local function show(level: number)
 	effects.Blur.Enabled = isShocked
 	-- Sight clears before the rest does.
 	effects.Blur.Size = ShockConfig.Blur * level ^ 2
-	effects.ScreenGui.Enabled = isShocked
-	for _, edge in effects.Edges do
-		edge.BackgroundTransparency = 1 - ShockConfig.EdgeDarkness * level
-	end
+	effects.Vignette:SetDarkness(ShockConfig.EdgeDarkness * level)
 	if effects.Muffle then
 		effects.Muffle.Enabled = isShocked
 		effects.Muffle.HighGain = ShockConfig.MuffleHigh * level

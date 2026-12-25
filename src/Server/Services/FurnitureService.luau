@@ -223,6 +223,7 @@ function FurnitureService:Push(piece: Model, character: Model): boolean
 		or not mainPart:IsDescendantOf(Workspace)
 		or not rootPart
 		or not rootPart:IsA("BasePart")
+		or Framework.Services.HidingService:IsOccupied(piece)
 		or not Framework.Services.FightService:IsFree(character)
 	then
 		return false

@@ -66,7 +66,8 @@ local function isInside(zone: Instance, position: Vector3): boolean
 		and math.abs(localPosition.Z) <= halfSize.Z
 end
 
-local function createRaycastParams(): RaycastParams
+-- For rays that only stop at the map.
+function Surroundings.GetRaycastParams(): RaycastParams
 	local characters: { Instance } = {}
 	for _, player in Players:GetPlayers() do
 		if player.Character then
@@ -97,7 +98,7 @@ function Surroundings.IsIndoors(position: Vector3): boolean
 		return false
 	end
 
-	local raycastParams = createRaycastParams()
+	local raycastParams = Surroundings.GetRaycastParams()
 	local roofHits = 0
 	for _, offset in ROOF_OFFSETS do
 		if Workspace:Raycast(position + offset, Vector3.yAxis * AtmosphereConfig.RoofHeight, raycastParams) then

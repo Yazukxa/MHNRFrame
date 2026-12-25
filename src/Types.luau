@@ -88,6 +88,7 @@ export type SoundEffectService = {
 
 export type SoundEffectController = {
 	Play: (self: SoundEffectController, cueName: string, parent: BasePart?, volumeScale: number?) -> Sound?,
+	PlayIfReady: (self: SoundEffectController, cueName: string, parent: BasePart?, volumeScale: number?) -> Sound?,
 	Repeat: (self: SoundEffectController, interval: NumberRange, callback: () -> boolean) -> thread,
 }
 
@@ -157,6 +158,17 @@ export type PreloadController = {
 	WaitUntilComplete: (self: PreloadController) -> (),
 }
 
+export type ScareController = {
+	GetMood: (self: ScareController) -> { [string]: number },
+	GetFlash: (self: ScareController) -> number,
+	Play: (self: ScareController, name: string) -> (),
+	Stop: (self: ScareController) -> (),
+}
+
+export type CatchScareController = {
+	Preview: (self: CatchScareController) -> (),
+}
+
 export type GoreController = {
 	Bleed: (self: GoreController, part: BasePart, amount: number, duration: number, direction: Vector3?) -> (),
 }
@@ -192,6 +204,7 @@ export type MonsterBody = {
 	SetCrouching: (self: MonsterBody, isCrouching: boolean) -> boolean,
 	Attack: (self: MonsterBody) -> boolean,
 	Grab: (self: MonsterBody, mode: string) -> boolean,
+	Take: (self: MonsterBody, target: Model) -> boolean,
 	Release: (self: MonsterBody, stunDuration: number?) -> boolean,
 	Throw: (self: MonsterBody, direction: Vector3) -> boolean,
 	Skewer: (self: MonsterBody) -> boolean,
@@ -294,6 +307,27 @@ export type VoiceService = {
 	SetMimicking: (self: VoiceService, player: Player, isMimicking: boolean) -> boolean,
 	SetMimicPitch: (self: VoiceService, player: Player, pitch: number) -> (),
 	SetHearsSelf: (self: VoiceService, player: Player, hearsSelf: boolean) -> (),
+}
+
+export type HidingService = {
+	Hide: (self: HidingService, character: Model, spot: Model) -> boolean,
+	Leave: (self: HidingService, character: Model, exit: CFrame?) -> boolean,
+	Search: (self: HidingService, spot: Model, body: MonsterBody) -> boolean,
+	IsHiding: (self: HidingService, character: Model) -> boolean,
+	IsOccupied: (self: HidingService, spot: Model) -> boolean,
+	FindOccupied: (self: HidingService, position: Vector3, distance: number) -> Model?,
+	GetFront: (self: HidingService, spot: Model, distance: number) -> Vector3,
+}
+
+export type FlashlightService = {
+	Fail: (self: FlashlightService, player: Player) -> boolean,
+}
+
+export type ScareService = {
+	HauntDoor: (self: ScareService, position: Vector3) -> boolean,
+	KillLights: (self: ScareService, position: Vector3) -> (),
+	TestSense: (self: ScareService, player: Player, name: string, level: number) -> (),
+	Trigger: (self: ScareService, player: Player, name: string) -> (),
 }
 
 export type MuffleService = {

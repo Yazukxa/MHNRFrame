@@ -7,6 +7,7 @@ local Framework = require(script:FindFirstAncestor("MainModule"))
 local Types = require(script:FindFirstAncestor("MainModule").Types)
 
 local AtmosphereConfig = Framework.Common.AtmosphereConfig
+local ScareConfig = Framework.Common.ScareConfig
 
 local MONSTER_ATTRIBUTE = "IsMonster"
 local ON_ATTRIBUTE = "IsAtmosphereOn" -- on Workspace, set by the atmosphere command; without it the config decides
@@ -131,6 +132,7 @@ local function start(trove: Types.Trove)
 	local wanted = { Indoors = 0, Dread = 0, Silence = 0 }
 	local nextLookTime = 0
 	local monsterExposure = 0
+	local fogBank, cold = 0, 0
 	local windDirection = AtmosphereConfig.WindDirection.Unit
 	local mixer = Modules.AmbienceMixer.new(trove)
 	local flicker = if AtmosphereConfig.HasLightFlicker then Modules.LightFlicker.new(trove) else nil
@@ -165,6 +167,10 @@ local function start(trove: Types.Trove)
 				1
 			)
 			else 0
+		-- A false alarm feels exactly the same.
+		local scareMood = Framework.Controllers.ScareController:GetMood()
+		wanted.Dread = math.max(wanted.Dread, scareMood.Dread)
+		wanted.Silence = math.max(wanted.Silence, math.min(scareMood.Dread * 1.5, 1), scareMood.Hush)
 	end
 
 	trove:Connect(RunService.Heartbeat, function(deltaTime: number)
@@ -178,6 +184,9 @@ local function start(trove: Types.Trove)
 		mood.Indoors += (wanted.Indoors - mood.Indoors) * smoothing
 		mood.Dread += (wanted.Dread - mood.Dread) * smoothing
 		mood.Silence += (wanted.Silence - mood.Silence) * smoothing
+		local scareMood = Framework.Controllers.ScareController:GetMood()
+		fogBank += (scareMood.Fog - fogBank) * smoothing
+		cold += (scareMood.Cold - cold) * smoothing
 		mood.Gust = math.clamp(math.noise(now * GUST_SPEED, 7) + 0.5, 0, 1)
 
 		if AtmosphereConfig.HasAmbience then
@@ -186,7 +195,9 @@ local function start(trove: Types.Trove)
 		end
 		if fog then
 			local drift = math.sin(now / AtmosphereConfig.FogDriftPeriod * math.pi * 2) * AtmosphereConfig.FogDrift
-			local outdoorDensity = AtmosphereConfig.Fog.Density + drift
+			local outdoorDensity = AtmosphereConfig.Fog.Density
+				+ drift
+				+ AtmosphereConfig.FogBankDensity * fogBank
 			fog.Density = outdoorDensity + (AtmosphereConfig.IndoorFogDensity - outdoorDensity) * mood.Indoors
 
 			local wantedExposure = if player:GetAttribute(MONSTER_ATTRIBUTE) then AtmosphereConfig.MonsterExposure else 0
@@ -194,10 +205,14 @@ local function start(trove: Types.Trove)
 			Lighting.ExposureCompensation = AtmosphereConfig.Lighting.ExposureCompensation
 				+ AtmosphereConfig.IndoorExposure * mood.Indoors
 				+ monsterExposure
+				+ ScareConfig.Lightning.Exposure
+					* Framework.Controllers.ScareController:GetFlash()
+					* (1 - ScareConfig.Lightning.IndoorDim * mood.Indoors)
 		end
 		if color then
 			color.Saturation = baseColor.Saturation + AtmosphereConfig.DreadSaturation * mood.Dread
 			color.Contrast = baseColor.Contrast + AtmosphereConfig.DreadContrast * mood.Dread
+			color.TintColor = baseColor.TintColor:Lerp(AtmosphereConfig.ColdTint, cold)
 		end
 		mixer:Update(mood)
 		if flicker then

@@ -13,5 +13,7 @@ return {
 	Pushable = "Pushable", -- put on furniture models in Studio for survivors to push in front of doors
 	DoorPrompt = "DoorPrompt",
 	PushPrompt = "PushPrompt",
+	HidingSpot = "HidingSpot", -- put on models in Studio that survivors can hide in, with an Attachment named Hide inside
+	HidePrompt = "HidePrompt",
 	Corpse = "Corpse", -- added on death; the monster can still grab and rip these
 }

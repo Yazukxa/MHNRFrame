@@ -250,10 +250,11 @@ end
 function MonsterBody.FindTarget(self, tagName: string, reach: number?, filter: ((candidate: Model) -> boolean)?): Model?
 	local closestTarget, closestDistance = nil, math.huge
 	for _, candidate in CollectionService:GetTagged(tagName) do
-		-- Whoever is riding it is out of its reach until they lose their grip.
+		-- Whoever is riding it is out of its reach until they lose their grip, and whoever hides until it finds them.
 		if
 			candidate == self.Character
 			or candidate:GetAttribute("IsClimbing")
+			or candidate:GetAttribute("IsHiding")
 			or not candidate:IsDescendantOf(Workspace)
 		then
 			continue
@@ -434,6 +435,17 @@ function MonsterBody.Grab(self, mode: string): boolean
 	Framework.Modules.Ragdoll.Enable(target)
 	self:Attach(target, mode)
 	self.Performed:Fire(mode)
+	return self.Held ~= nil
+end
+
+-- Picks up one certain person, such as someone it found hiding, whatever the grab cooldown.
+function MonsterBody.Take(self, target: Model): boolean
+	if self.Held or not self:CanAct() or target:GetAttribute(HOLD_ATTRIBUTE) then
+		return false
+	end
+	Framework.Modules.Ragdoll.Enable(target)
+	self:Attach(target, "Carry")
+	self.Performed:Fire("Carry")
 	return self.Held ~= nil
 end
 
@@ -653,7 +665,12 @@ function MonsterBody.FindAimedTarget(self, direction: Vector3, range: number): M
 	local bestTarget, bestDot = nil, math.cos(math.rad(MonsterConfig.GrappleAimAngle))
 	for _, candidate in CollectionService:GetTagged(Tags.Victim) do
 		local torso = findPart(candidate, TORSO_NAMES)
-		if not torso or not candidate:IsDescendantOf(Workspace) or candidate:GetAttribute(HOLD_ATTRIBUTE) then
+		if
+			not torso
+			or not candidate:IsDescendantOf(Workspace)
+			or candidate:GetAttribute(HOLD_ATTRIBUTE)
+			or candidate:GetAttribute("IsHiding")
+		then
 			continue
 		end
 		local offset = torso.Position - self.RootPart.Position
@@ -711,7 +728,12 @@ function MonsterBody.LandSlam(self, ground: RaycastResult)
 	for _, tagName in { Tags.Victim, Tags.Corpse } do
 		for _, character in CollectionService:GetTagged(tagName) do
 			local torso = findPart(character, TORSO_NAMES)
-			if not torso or not character:IsDescendantOf(Workspace) or character:GetAttribute(HOLD_ATTRIBUTE) then
+			if
+				not torso
+				or not character:IsDescendantOf(Workspace)
+				or character:GetAttribute(HOLD_ATTRIBUTE)
+				or character:GetAttribute("IsHiding")
+			then
 				continue
 			end
 			local offset = torso.Position - ground.Position
@@ -748,6 +770,7 @@ function MonsterBody.Club(self): boolean
 					target == held.Character
 					or not torso
 					or not target:IsDescendantOf(Workspace)
+					or target:GetAttribute("IsHiding")
 					or not self:IsInReach(torso.Position, MonsterConfig.ClubReach)
 					or not self:HasClearPath(target, torso.Position)
 				then

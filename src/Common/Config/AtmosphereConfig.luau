@@ -34,6 +34,8 @@ return {
 	FogDrift = 0.03, -- how far Density wanders, so the fog never sits still
 	FogDriftPeriod = 40, -- seconds
 	IndoorFogDensity = 0.25,
+	FogBankDensity = 0.16, -- added while a fog bank rolls through
+	ColdTint = Color3.fromRGB(186, 208, 238), -- of everything while a room turns cold
 	IndoorExposure = 0.3, -- added while under a roof, as if eyes got used to the dark
 
 	-- Any property of ColorCorrectionEffect.

@@ -77,6 +77,7 @@ local function findVictim(holder: Model): Model?
 			or candidate:GetAttribute(MUFFLED_ATTRIBUTE)
 			or candidate:GetAttribute(MUFFLING_ATTRIBUTE)
 			or candidate:GetAttribute(CLIMBING_ATTRIBUTE)
+			or candidate:GetAttribute("IsHiding")
 		then
 			continue
 		end

@@ -136,6 +136,11 @@ function SoundEffectController:Play(cueName: string, parent: BasePart?, volumeSc
 	return playingSound
 end
 
+-- For sounds a place can do without. Quiet when the cue is not in SoundConfig.
+function SoundEffectController:PlayIfReady(cueName: string, parent: BasePart?, volumeScale: number?): Sound?
+	return if SoundConfig.Cues[cueName] then self:Play(cueName, parent, volumeScale) else nil
+end
+
 -- Calls back again and again, at random times within the interval, until it returns false.
 function SoundEffectController:Repeat(interval: NumberRange, callback: () -> boolean): thread
 	return task.spawn(function()

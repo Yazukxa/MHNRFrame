@@ -6,12 +6,14 @@ local Framework = require(script:FindFirstAncestor("MainModule"))
 local Types = require(script:FindFirstAncestor("MainModule").Types)
 
 local FightConfig = Framework.Common.FightConfig
+local HidingConfig = Framework.Common.HidingConfig
 local MonsterConfig = Framework.Common.MonsterConfig
 
 local NAME = "TestMonster"
 local SKIN_COLOR = Color3.fromRGB(58, 44, 42)
 local R6_LEG_HEIGHT = 2
 local MIN_MOVING_SPEED = 1
+local ARRIVE_DISTANCE = 3
 
 -- A monster with nobody playing it, so one person can try fighting back alone. It never kills.
 local TestMonsterService = {}
@@ -89,12 +91,61 @@ local function isBlind(monster: Model): boolean
 		or ((monster:GetAttribute("BlindedUntil") or 0) :: number) > Workspace:GetServerTimeNow()
 end
 
+type Search = { Spot: Model?, StartedAt: number, InspectedAt: number?, InspectTime: number, RestUntil: number }
+
+-- It saw them go in somewhere around here, but not where. It walks up, listens, and only sometimes looks inside.
+local function lookForHiders(body: Types.MonsterBody, search: Search): boolean
+	local settings = HidingConfig.TestMonster
+	local HidingService = Framework.Services.HidingService
+	local now = os.clock()
+	local position = body.RootPart.Position
+	if now < search.RestUntil then
+		return false
+	end
+	local spot = HidingService:FindOccupied(position, settings.NoticeDistance)
+	if not spot then
+		search.Spot = nil
+		return false
+	end
+	if spot ~= search.Spot then
+		search.Spot = spot
+		search.StartedAt = now
+		search.InspectedAt = nil
+	end
+	local front = HidingService:GetFront(spot, settings.StopDistance)
+	local distance = ((front - position) * Vector3.new(1, 0, 1)).Magnitude
+	if not search.InspectedAt then
+		if distance > ARRIVE_DISTANCE then
+			body.Humanoid:MoveTo(front)
+			-- Something is in the way, and it does not know a way round.
+			if now - search.StartedAt > settings.GiveUpTime then
+				search.RestUntil = now + settings.GiveUpTime
+			end
+			return true
+		end
+		search.InspectedAt = now
+		search.InspectTime = Random.new():NextNumber(settings.InspectTime.Min, settings.InspectTime.Max)
+	end
+	body.Humanoid:MoveTo(position)
+	if now - (search.InspectedAt or now) < search.InspectTime then
+		return true
+	end
+	search.Spot = nil
+	if math.random() < settings.SearchChance then
+		HidingService:Search(spot, body)
+	else
+		search.RestUntil = now + settings.GiveUpTime
+	end
+	return true
+end
+
 local function think(body: Types.MonsterBody, hunts: boolean)
 	local settings = FightConfig.TestMonster
 	local monster, humanoid = body.Character, body.Humanoid
 	local restTimes: { [Model]: number } = {}
 	local lastHeld: Model? = nil
 	local heldAt = 0
+	local search: Search = { StartedAt = 0, InspectTime = 0, RestUntil = 0 }
 	while humanoid.Health > 0 and monster:IsDescendantOf(Workspace) do
 		task.wait(1 / settings.ShakesPerSecond)
 		Framework.Services.ClimbService:Shake(body)
@@ -116,7 +167,10 @@ local function think(body: Types.MonsterBody, hunts: boolean)
 		end
 		local prey = if hunts and not body.IsStunned and not isBlind(monster) then findPrey(body, restTimes) else nil
 		if not prey then
-			humanoid:MoveTo(body.RootPart.Position)
+			local canLook = hunts and not body.IsStunned and not isBlind(monster)
+			if not canLook or not lookForHiders(body, search) then
+				humanoid:MoveTo(body.RootPart.Position)
+			end
 			continue
 		end
 		humanoid:MoveTo(prey:GetPivot().Position)

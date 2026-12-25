@@ -55,6 +55,7 @@ function FightService:IsFree(character: Model): boolean
 		and not character:GetAttribute("IsRagdolled")
 		and not character:GetAttribute(HELD_ATTRIBUTE)
 		and not character:GetAttribute("IsClimbing")
+		and not character:GetAttribute("IsHiding")
 end
 
 function FightService:FindMonster(

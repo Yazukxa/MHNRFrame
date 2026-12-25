@@ -141,6 +141,17 @@ function DoorService:Use(model: Model, character: Model?): boolean
 	return true
 end
 
+-- Moves a door by itself, with a sound of its own. Something in front of it keeps it still.
+function DoorService:Haunt(model: Model, duration: number, cueName: string): boolean
+	local door = doors[model]
+	if not door or not isIntact(door) or os.clock() < door.ReadyAt or self:IsBlocked(model) then
+		return false
+	end
+	swing(door, not door.IsOpen, duration)
+	play(cueName, door.Leaf)
+	return true
+end
+
 -- Throws a shut door open, whatever is in front of it. Quiet when something else already made the noise.
 function DoorService:Burst(model: Model, isQuiet: boolean?): boolean
 	local door = doors[model]

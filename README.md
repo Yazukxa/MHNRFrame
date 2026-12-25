@@ -705,13 +705,53 @@ A survivor who sees a death goes into shock for about seven seconds: blurred sig
 
 To see it alone, stay a survivor, run `spawnDummy`, then `killDummies`, and close the console. `Common/Config/ShockConfig` has the settings.
 
+### Scares
+
+`ScareController` runs on each survivor's own machine and decides when something happens. It waits a different time after each scare, sometimes seconds and sometimes minutes. It never repeats the last few, wears out the ones that have played most, and saves the big ones for when tension has built up. While the real monster is near, it does nothing. A silent monster counts as not being there, so neither a scare nor the lack of one gives it away.
+
+| Scare | What happens |
+| --- | --- |
+| `HouseDoor` | a door nobody is near creaks open or slams, for everyone |
+| `Lights` | the lights go out one after the other, towards the player, for everyone |
+| `Lightning` | far off, with the thunder a few seconds later, for everyone |
+| `StepsOverhead` | someone walks across the floor above and stops right over you |
+| `StepsBehind` | steps that walk when you walk, and stop one step late |
+| `StepsOutside` | while hiding: steps come up to the door, wait, and leave |
+| `Knock`, `Thud`, `Whisper` | from a shut door, from another room, and right behind you |
+| `FalseDread` | the drone and the heartbeat, with no monster |
+| `Flashlight` | yours goes out |
+| `Glimpse` | a figure in the monster's shape at the edge of sight, gone when you look straight at it |
+| `BehindYou` | steps and a whisper, and sometimes a figure when you turn round |
+| `ColdSpot` | the room turns cold and blue, and breath shows |
+| `FogBank`, `Hush`, `EyesInTrees`, `TwigSnap`, `BirdsBurst`, `DistantScream` | in the forest |
+| `Catch` | your view is pulled to the monster's face as it grabs you; never random |
+
+In the console (**F2**), `scare Glimpse` plays one on you after three seconds, `scare Lights me 0` at once, and `scares false` turns the random ones off. `Common/Config/ScareConfig` has every weight and number. To add one, give it an entry there and a function of the same name in `Client/Modules/Scares`.
+
+### Flashlight
+
+Survivors turn it on and off with **T** (D-pad left). Everyone sees the beam, the monster too. It flickers and may die while the monster is close and not silent, and pressing **T** again and again may bring it back early. `Common/Config/FlashlightConfig` has the numbers.
+
+### Hiding
+
+**R** (RB) hides in anything tagged `HidingSpot`, and gets out again. The monster cannot touch someone in there. It has to hold **F** (D-pad up) at the right one, and then they are in its hand. It can hear them breathing from about 22 studs, unless they hold **Space** (A) to hold their breath. That lasts seven seconds, and running out ends in a gasp.
+
+To try it alone: `spawnMonster`, then hide, and it comes to look. As the monster, run `spawnDummy 3` and `hideDummies`, then search for them. `Common/Config/HidingConfig` has the numbers.
+
+### Being tired, hurt or hunted
+
+`SensesController` shows a survivor what state they are in: darkness closing in with each breath, colour draining, blurred distance and dulled hearing. Breath mists in the cold, and dust shows where light falls. A hurt head (the attribute `BrainDamage`, 0 to 1) makes them see others twice, smears colour, rings in their ears and, when bad, blacks out for under half a second. Nothing shakes the camera or puts blood on the screen.
+
+`testSenses Brain 1` shows one for ten seconds; the others are `Tired`, `Hurt` and `Fear`. `Common/Config/SensesConfig` has the numbers.
+
 ### Tags for the map
 
-Two tags are for the map. Add them in Studio's Properties window:
+Three tags are for the map. Add them in Studio's Properties window:
 
 | Tag | On | What it does |
 | --- | --- | --- |
 | `FlickerLight` | a light, or anything with lights inside | flickers and cuts out as the monster comes near |
+| `HidingSpot` | a model a person fits in | survivors can hide in it; an Attachment inside named `Hide`, at floor level, sets where they stand and which way they look out |
 | `IndoorZone` | invisible parts filling the rooms | says exactly where indoors is; without any, the game looks for a roof and walls |
 
 ## Voice
