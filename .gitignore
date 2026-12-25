@@ -3,3 +3,4 @@ sourcemap.json
 *.rbxl
 *.rbxlx
 globalTypes.d.luau
+!src/**/*.rbxm
