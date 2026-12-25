@@ -9,9 +9,8 @@ return {
 	HasCameraSway = true,
 	HasLightFlicker = true,
 
-	-- Any property of Lighting.
+	-- Any property of Lighting that game scripts may set, which leaves out LightingStyle.
 	Lighting = {
-		LightingStyle = Enum.LightingStyle.Realistic,
 		ClockTime = 1.6,
 		GeographicLatitude = 35, -- keeps the moon low enough for long shadows
 		Brightness = 5, -- moonlight
