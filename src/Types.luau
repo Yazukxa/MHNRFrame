@@ -308,6 +308,10 @@ export type PinService = {
 	IsPinned: (self: PinService, character: Model) -> boolean,
 }
 
+export type SurvivorService = {
+	Spend: (self: SurvivorService, character: Model, amount: number) -> boolean,
+}
+
 export type DummyService = {
 	Spawn: (self: DummyService, groundCFrame: CFrame) -> Model?,
 	Climb: (self: DummyService, body: MonsterBody, wantedCount: number) -> number,

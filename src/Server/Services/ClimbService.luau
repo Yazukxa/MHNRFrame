@@ -6,6 +6,7 @@ local Framework = require(script:FindFirstAncestor("MainModule"))
 local Types = require(script:FindFirstAncestor("MainModule").Types)
 
 local FightConfig = Framework.Common.FightConfig
+local SurvivorConfig = Framework.Common.SurvivorConfig
 
 local CLIMBING_ATTRIBUTE = "IsClimbing"
 local GRIP_ATTRIBUTE = "ClimbGrip"
@@ -173,6 +174,9 @@ function ClimbService:HopOn(character: Model, wantedBody: Types.MonsterBody?): b
 	local torso = if body then (body.Character:FindFirstChild("Torso") or body.RootPart) else nil
 	local slot = if body then findSlot(body.Character) else nil
 	if not body or not torso or not slot or body.Humanoid.Health <= 0 then
+		return false
+	end
+	if not Framework.Services.SurvivorService:Spend(character, SurvivorConfig.Stamina.HopCost) then
 		return false
 	end
 

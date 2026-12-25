@@ -587,6 +587,18 @@ Deal damage through `Framework.Services.BleedOutService:Damage(character, amount
 
 A part named `HandSpike` in `Server/Assets`, pointing down, replaces the plain spike.
 
+### Playing as a survivor
+
+Survivors are locked in first person, through riding the monster, being carried, pinned, knocked over and killed, and see their own body and whatever they hold. The monster is in third person. `Common/Config/CameraConfig` has a switch for each. Nobody has a name or health bar over their head.
+
+What holds them back is in `Common/Config/SurvivorConfig`:
+
+- **Stamina** runs out after 7 seconds of running, and swinging a weapon or hopping on costs some too. Once it is empty they cannot run until about a third is back. A thin line at the bottom of the screen shows it.
+- **Hurt** survivors slow down below 60% and again below 30% of their health.
+- **Carrying** a weapon or a bear trap slows them a little. They hold one item at a time.
+
+For effects and UI, the character has the attributes `Stamina` (0 to 1), `IsExhausted` and `HurtLevel` (1 or 2). To make something else tiring, call `SurvivorService:Spend(character, amount)`; it returns false when they are too tired.
+
 ### Fighting back
 
 Survivors can slow, blind and stop the monster for a while. Nothing here kills it, and after a stun it cannot be stunned again for a few seconds, except by a victim breaking free. All the numbers are in `Common/Config/FightConfig`.
@@ -601,9 +613,9 @@ Survivors can slow, blind and stop the monster for a while. Nothing here kills i
 
 - **Hopping on:** up to four at once. Each one slows the monster, the first covers its eyes, and three hanging on long enough pull it down. It shakes them off by mashing Space or rushing, and can pluck off anyone whose grip is nearly gone.
 - **Breaking free:** works while carried or dragged. Riders and weapon hits help whoever is held.
-- **Weapons:** each hit slows the monster, and three in quick succession stun it. They break after a few. They work from its back and from inside its hand.
+- **Weapons:** each hit slows the monster, and two in quick succession stun it. They break after three hits. They work from its back and from inside its hand.
 - **Flares:** blind a monster that faces them and slow one close by. Used in its hand or on its back, a flare goes in its face.
-- **Bear traps:** hold the first monster to step in one.
+- **Bear traps:** hold the first monster to step in one, and leave it limping.
 
 Put items on the map by tagging a part or model `Weapon`, `Flare` or `BearTrap` in Studio. Something taken comes back after a while. An Attachment named `Grip` inside sets where the hand holds it, with its Y axis along the item.
 
