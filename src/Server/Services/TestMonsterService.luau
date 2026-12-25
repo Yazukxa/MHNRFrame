@@ -25,7 +25,10 @@ local function createModel(groundCFrame: CFrame): Model
 	do
 		(description :: any)[propertyName] = SKIN_COLOR
 	end
-	local model = (Players :: any):CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R6) :: Model
+	local model = (Players :: any):CreateHumanoidModelFromDescriptionAsync(
+			description,
+			Enum.HumanoidRigType.R6
+		) :: Model
 	model:ScaleTo(MonsterConfig.Scale)
 	model.Name = NAME
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid

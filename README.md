@@ -578,6 +578,37 @@ Deal damage through `Framework.Services.BleedOutService:Damage(character, amount
 
 A part named `HandSpike` in `Server/Assets`, pointing down, replaces the plain spike.
 
+### Fighting back
+
+Survivors can slow, blind and stop the monster for a while. Nothing here kills it, and after a stun it cannot be stunned again for a few seconds, except by a victim breaking free. All the numbers are in `Common/Config/FightConfig`.
+
+| Input | Gamepad | Action |
+| --- | --- | --- |
+| Q | Y | hop on a monster in reach, or let go |
+| Space, mashed | A | hold on while riding, or break free of its hand; the monster shakes riders off with it |
+| E | X | pick up a weapon, flare or bear trap |
+| Left mouse | R2 | swing, throw or set down what they carry |
+| G | B | drop it; a used weapon breaks |
+
+- **Hopping on:** up to four at once. Each one slows the monster, the first covers its eyes, and three hanging on long enough pull it down. It shakes them off by mashing Space or rushing, and can pluck off anyone whose grip is nearly gone.
+- **Breaking free:** works while carried or dragged. Riders and weapon hits help whoever is held.
+- **Weapons:** each hit slows the monster, and three in quick succession stun it. They break after a few. They work from its back and from inside its hand.
+- **Flares:** blind a monster that faces them and slow one close by. Used in its hand or on its back, a flare goes in its face.
+- **Bear traps:** hold the first monster to step in one.
+
+Put items on the map by tagging a part or model `Weapon`, `Flare` or `BearTrap` in Studio. Something taken comes back after a while. An Attachment named `Grip` inside sets where the hand holds it, with its Y axis along the item.
+
+To try it alone, use the console (**F2**):
+
+| Command | What it does |
+| --- | --- |
+| `spawnMonster` | a test monster that chases and grabs you, but never kills; `spawnMonster false` stands still |
+| `clearMonster` | removes it |
+| `fightItems` | puts a weapon, a flare and a bear trap in front of you |
+| `climbDummies 3` | makes dummies hop on you if you are the monster, or on the closest monster; run `spawnDummy 3` first |
+
+Anything else that stops the monster should go through `FightService:Stun(body, seconds, animationName)`, which respects the pause between stuns.
+
 ### Animations
 
 `Common/Config/MonsterAnimationConfig` lists the movement animations, for R6 players and the monster alike: `Idle`, `Walk`, `Run` (also the monster's burst of speed), `Jump`, `Fall`, `Landing`, `CrouchIdle`, `CrouchWalk` and `DragWalk`, plus `Throw`. One with `Monster` in front, such as `MonsterWalk`, is the monster's own version. An animation named after another move (`Attack`, `SpikeAttack`, `SpikeOut`, `SpikeIn`, `Carry`, `Drag`, `Rip`, `Rush` or any kill in `KillConfig`) plays when the monster does it, and `CarryHold` and `DragHold` loop while it holds someone. `Assets/Animations/MonsterDefaults` fills in for any the rig does not have. All of them are published to the group that owns the game, and their asset ids are in that config. After editing one, publish it to the group again and update its id. With the id at 0, Studio plays the saved copy instead; a live game cannot.

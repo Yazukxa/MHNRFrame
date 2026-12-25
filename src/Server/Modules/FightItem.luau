@@ -11,7 +11,13 @@ local WOOD_COLOR = Color3.fromRGB(94, 70, 47)
 local STEEL_COLOR = Color3.fromRGB(74, 72, 70)
 local FLARE_COLOR = Color3.fromRGB(170, 32, 26)
 
-local function createPart(className: string, size: Vector3, offset: CFrame, material: Enum.Material, color: Color3): BasePart
+local function createPart(
+	className: string,
+	size: Vector3,
+	offset: CFrame,
+	material: Enum.Material,
+	color: Color3
+): BasePart
 	local part = Instance.new(className :: any) :: BasePart
 	part.Size = size
 	part.CFrame = offset
@@ -38,13 +44,15 @@ local function createPlank(model: Model): BasePart
 end
 
 local function createFlare(model: Model): BasePart
-	local stick = createPart("Part", Vector3.new(0.25, 1.2, 0.25), CFrame.identity, Enum.Material.SmoothPlastic, FLARE_COLOR)
+	local stick =
+		createPart("Part", Vector3.new(0.25, 1.2, 0.25), CFrame.identity, Enum.Material.SmoothPlastic, FLARE_COLOR)
 	stick.Parent = model
 	return stick
 end
 
 local function createTrap(model: Model): BasePart
-	local base = createPart("Part", Vector3.new(2, 0.15, 2.4), CFrame.identity, Enum.Material.CorrodedMetal, STEEL_COLOR)
+	local base =
+		createPart("Part", Vector3.new(2, 0.15, 2.4), CFrame.identity, Enum.Material.CorrodedMetal, STEEL_COLOR)
 	base.Parent = model
 	for side = -1, 1, 2 do
 		for index = -2, 2 do

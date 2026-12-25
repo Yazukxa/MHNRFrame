@@ -57,7 +57,11 @@ function FightService:IsFree(character: Model): boolean
 		and not character:GetAttribute("IsClimbing")
 end
 
-function FightService:FindMonster(position: Vector3, reach: number, filter: ((torso: BasePart) -> boolean)?): Types.MonsterBody?
+function FightService:FindMonster(
+	position: Vector3,
+	reach: number,
+	filter: ((torso: BasePart) -> boolean)?
+): Types.MonsterBody?
 	local closestBody, closestDistance = nil, reach
 	for _, monster in CollectionService:GetTagged(Tags.Monster) do
 		local body = Framework.Services.MonsterService:GetBodyOf(monster)

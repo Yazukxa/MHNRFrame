@@ -408,12 +408,16 @@ local function updateTraps(now: number)
 		if now < trap.ArmedAt then
 			continue
 		end
-		local body = FightService:FindMonster(trap.Position, TRAP_HEIGHT + ITEMS.BearTrap.TriggerDistance, function(torso)
-			local offset = torso.Position - trap.Position
-			return offset.Y > 0
-				and offset.Y < TRAP_HEIGHT
-				and (offset * Vector3.new(1, 0, 1)).Magnitude < ITEMS.BearTrap.TriggerDistance
-		end)
+		local body = FightService:FindMonster(
+			trap.Position,
+			TRAP_HEIGHT + ITEMS.BearTrap.TriggerDistance,
+			function(torso)
+				local offset = torso.Position - trap.Position
+				return offset.Y > 0
+					and offset.Y < TRAP_HEIGHT
+					and (offset * Vector3.new(1, 0, 1)).Magnitude < ITEMS.BearTrap.TriggerDistance
+			end
+		)
 		if not body or not FightService:Stun(body, ITEMS.BearTrap.StunDuration, "Trapped") then
 			continue
 		end
@@ -421,9 +425,7 @@ local function updateTraps(now: number)
 		body.RootPart.AssemblyLinearVelocity = Vector3.zero
 		-- The Trapped animation has the left foot in it.
 		local foot = body.RootPart.CFrame * TRAPPED_FOOT_OFFSET
-		trap.Item:PivotTo(
-			trap.Item:GetPivot() + Vector3.new(foot.X - trap.Position.X, 0, foot.Z - trap.Position.Z)
-		)
+		trap.Item:PivotTo(trap.Item:GetPivot() + Vector3.new(foot.X - trap.Position.X, 0, foot.Z - trap.Position.Z))
 		playSound("TrapSnap", body.Character)
 		Framework.Services.GoreService:Bleed(body.Character, 0.6, Vector3.yAxis, "Left Leg")
 		task.delay(ITEMS.BearTrap.StunDuration, function()
@@ -454,7 +456,9 @@ local function updateFlares(now: number)
 		local isNear = false
 		for _, position in flarePositions do
 			local offset = position - head.Position
-			if offset.Magnitude > ITEMS.Flare.BlindDistance or not FightService:HasClearPath(head.Position, position) then
+			if
+				offset.Magnitude > ITEMS.Flare.BlindDistance or not FightService:HasClearPath(head.Position, position)
+			then
 				continue
 			end
 			isNear = isNear or offset.Magnitude <= ITEMS.Flare.SlowDistance
