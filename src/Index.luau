@@ -14,6 +14,8 @@ export type Services = {
 
 export type Controllers = {
 	DataController: Types.DataController,
+	GoreController: Types.GoreController,
+	ImpactController: Types.ImpactController,
 	PreloadController: Types.PreloadController,
 	VFXController: Types.VFXController,
 	[string]: any,
@@ -49,6 +51,7 @@ export type Common = {
 	DummyConfig: typeof(require(script.Parent.Common.Config.DummyConfig)),
 	GibConfig: typeof(require(script.Parent.Common.Config.GibConfig)),
 	GoreConfig: typeof(require(script.Parent.Common.Config.GoreConfig)),
+	ImpactConfig: typeof(require(script.Parent.Common.Config.ImpactConfig)),
 	KillConfig: typeof(require(script.Parent.Common.Config.KillConfig)),
 	MonsterAnimationConfig: typeof(require(script.Parent.Common.Config.MonsterAnimationConfig)),
 	MonsterConfig: typeof(require(script.Parent.Common.Config.MonsterConfig)),
@@ -72,7 +75,7 @@ export type Server = {
 		Changed: Types.ClientRemoteSignal<{ string | number }, any>,
 	},
 	GoreService: {
-		Bled: Types.ClientRemoteSignal<BasePart?, number, number>,
+		Bled: Types.ClientRemoteSignal<BasePart?, number, number, Vector3?>,
 	},
 	MonsterService: {
 		ActionRequested: Types.ClientRemoteSignal<string, Vector3?>,

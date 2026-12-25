@@ -8,6 +8,7 @@ local WAKE_ATTRIBUTE = "RagdollWakeId"
 local RAGDOLL_TAG_ATTRIBUTE = "RagdollPart"
 local ROOT_PART_NAME = "HumanoidRootPart"
 local LIMIT_ANGLE = 60
+local TWITCH_SPEED = 14
 
 local function isRootJoint(joint: Motor6D): boolean
 	return joint.Part0 ~= nil and joint.Part0.Name == ROOT_PART_NAME
@@ -125,6 +126,33 @@ function Ragdoll.Launch(character: Model, velocity: Vector3, duration: number)
 			descendant.AssemblyLinearVelocity = velocity
 		end
 	end
+end
+
+-- Nerves firing in a body that is already limp, weaker and further apart until they stop.
+function Ragdoll.Twitch(character: Model, duration: number)
+	local startTime = os.clock()
+	task.spawn(function()
+		while true do
+			local progress = (os.clock() - startTime) / duration
+			if progress >= 1 or not character:IsDescendantOf(Workspace) then
+				return
+			end
+			-- Whoever is holding them simulates them instead.
+			if not character:GetAttribute("HeldMode") then
+				local limbs: { BasePart } = {}
+				for _, child in character:GetChildren() do
+					if child:IsA("BasePart") and child.Name ~= ROOT_PART_NAME then
+						table.insert(limbs, child)
+					end
+				end
+				if #limbs > 0 then
+					local limb = limbs[math.random(#limbs)]
+					limb.AssemblyAngularVelocity += Random.new():NextUnitVector() * TWITCH_SPEED * (1 - progress)
+				end
+			end
+			task.wait(0.08 + math.random() * 0.5 * (0.3 + progress))
+		end
+	end)
 end
 
 return Ragdoll

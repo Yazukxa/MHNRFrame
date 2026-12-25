@@ -31,9 +31,7 @@ return {
 	SpikeBleedDuration = 10,
 
 	ThrowReleaseTime = 0.9, -- when the Throw animation lets go
-	ThrowSpeed = 95,
-	ThrowLift = 25,
-	ThrowStunDuration = 2.5,
-	ImpactMinSpeedLoss = 35,
-	ImpactDamagePerSpeed = 0.9,
+	ThrowSpeed = 45, -- away from the monster
+	ThrowLift = 140, -- upwards, about 50 studs high; landing always kills
+	ThrowMaxAirTime = 8, -- anyone still falling after this is let off
 }

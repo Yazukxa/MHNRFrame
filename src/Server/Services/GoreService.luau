@@ -15,12 +15,14 @@ local LIMBS: { [string]: { string } } = {
 	RightLeg = { "RightUpperLeg", "RightLowerLeg", "RightFoot", "Right Leg" },
 }
 
+local DEATH_BLOOD_AMOUNT = 0.4
 local BURST_ATTRIBUTE = "IsTorsoBurst"
 local CRUSHED_ATTRIBUTE = "IsHeadCrushed"
 
 local GoreService = {
 	Client = {
-		-- Clients draw the blood: the part it comes from, how much from 0 to 1, how long it keeps bleeding.
+		-- Clients draw the blood: the part it comes from, how much from 0 to 1, how long it keeps bleeding,
+		-- and which way it is knocked, if any.
 		Bled = Framework.RemoteSignal(),
 	},
 }
@@ -97,7 +99,8 @@ local function onDied(character: Model)
 	if not character:GetAttribute("HeldMode") then
 		Framework.Modules.Ragdoll.SetOwner(character, nil)
 	end
-	GoreService:Bleed(character, 1)
+	GoreService:Bleed(character, DEATH_BLOOD_AMOUNT)
+	Framework.Modules.Ragdoll.Twitch(character, GoreConfig.TwitchDuration)
 end
 
 local function watchCharacter(character: Instance)
@@ -113,17 +116,18 @@ local function watchCharacter(character: Instance)
 	end)
 end
 
-function GoreService:Bleed(character: Model, amount: number)
+function GoreService:Bleed(character: Model, amount: number, direction: Vector3?)
 	local part = character:FindFirstChild("UpperTorso")
 		or character:FindFirstChild("Torso")
 		or character:FindFirstChild("HumanoidRootPart")
 	if part and getLevel().BloodAmount > 0 then
-		self.Client.Bled:FireAll(part, amount, 0)
+		self.Client.Bled:FireAll(part, amount, 0, direction)
 	end
 end
 
 -- Limb names are Head, LeftArm, RightArm, LeftLeg and RightLeg. The living keep their head.
-function GoreService:Dismember(character: Model, limbName: string, hasNoStump: boolean?): boolean
+-- Also returns the part of the limb nearest the body.
+function GoreService:Dismember(character: Model, limbName: string, hasNoStump: boolean?): (boolean, BasePart?)
 	if not LIMBS[limbName] then
 		error(`"{limbName}" is not a limb`, 2)
 	end
@@ -158,9 +162,10 @@ function GoreService:Dismember(character: Model, limbName: string, hasNoStump: b
 		part.AssemblyLinearVelocity = launchDirection * GoreConfig.LimbLaunchSpeed
 	end
 	Framework.Modules.Gibs.Scatter(limbParts[1].Position, launchDirection, limbName == "Head")
-	self.Client.Bled:FireAll(limbParts[1], 1, GoreConfig.StumpBleedDuration)
-	self.Client.Bled:FireAll(stump, 1, GoreConfig.StumpBleedDuration)
-	return true
+	local outDirection = if direction.Magnitude > 0.01 then direction.Unit else Vector3.yAxis
+	self.Client.Bled:FireAll(limbParts[1], 0.5, GoreConfig.StumpBleedDuration / 2, -outDirection)
+	self.Client.Bled:FireAll(stump, 1, GoreConfig.StumpBleedDuration, outDirection)
+	return true, limbParts[1]
 end
 
 local function isDead(character: Model): boolean

@@ -126,6 +126,14 @@ export type PreloadController = {
 	WaitUntilComplete: (self: PreloadController) -> (),
 }
 
+export type GoreController = {
+	Bleed: (self: GoreController, part: BasePart, amount: number, duration: number, direction: Vector3?) -> (),
+}
+
+export type ImpactController = {
+	Hit: (self: ImpactController, position: Vector3, strength: number) -> (),
+}
+
 export type MonsterHold = {
 	Character: Model,
 	Mode: string,
@@ -163,11 +171,11 @@ export type MonsterService = {
 }
 
 export type GoreService = {
-	Bleed: (self: GoreService, character: Model, amount: number) -> (),
+	Bleed: (self: GoreService, character: Model, amount: number, direction: Vector3?) -> (),
 	BurstTorso: (self: GoreService, character: Model) -> boolean,
 	Halve: (self: GoreService, character: Model) -> boolean,
 	CrushHead: (self: GoreService, character: Model) -> boolean,
-	Dismember: (self: GoreService, character: Model, limbName: string, hasNoStump: boolean?) -> boolean,
+	Dismember: (self: GoreService, character: Model, limbName: string, hasNoStump: boolean?) -> (boolean, BasePart?),
 	DismemberRandom: (self: GoreService, character: Model, count: number, protectedPart: BasePart?) -> number,
 }
 

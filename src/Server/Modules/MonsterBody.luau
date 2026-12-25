@@ -15,12 +15,19 @@ local MonsterBody = {}
 MonsterBody.__index = MonsterBody
 
 local HAND_NAMES = { "RightHand", "Right Arm" }
+local SPIKE_ARM_NAMES = { "LeftHand", "Left Arm" }
 local TORSO_NAMES = { "UpperTorso", "Torso" }
 local FOOT_NAMES = { "RightFoot", "Right Leg", "LeftFoot", "Left Leg" }
+-- A landing is an upward jolt, or coming to rest, with ground this close below.
+local LANDING_SPEED_LOSS = 25
+local LANDING_REST_SPEED = 8
+local LANDING_HEIGHT = 4
+local LANDING_GRACE = 0.25
 local HOLD_MODES = { Carry = true, Drag = true }
 local HOLD_ATTRIBUTE = "HeldMode"
 local KILL_ATTRIBUTE = "IsBeingKilled"
-local LIMB_EFFECTS = { LeftArm = true, RightArm = true, LeftLeg = true, RightLeg = true }
+local LIMB_EFFECTS = { LeftArm = true, RightArm = true, LeftLeg = true, RightLeg = true, Head = true }
+local BLOOD_BEAT_AMOUNT = 0.6
 local CARRY_OFFSET = CFrame.new(0, -1, -1) * CFrame.Angles(math.rad(-90), 0, 0)
 local COLLISION_GROUPS = { Carry = "MonsterHeld", Drag = "MonsterDragged" }
 
@@ -318,29 +325,61 @@ function MonsterBody.Release(self, stunDuration: number?): boolean
 	return true
 end
 
-function MonsterBody.WatchImpact(self, character: Model)
+-- Kills whoever was thrown when they come down. Hitting a wall or a ceiling on the way does not count.
+function MonsterBody.WatchLanding(self, character: Model)
 	local torso = findPart(character, TORSO_NAMES)
 	if not torso then
 		return
 	end
-	local previousSpeed = torso.AssemblyLinearVelocity.Magnitude
-	local endTime = Workspace:GetServerTimeNow() + MonsterConfig.ThrowStunDuration
+	local raycastParams = RaycastParams.new()
+	raycastParams.FilterType = Enum.RaycastFilterType.Exclude
+	raycastParams.FilterDescendantsInstances = { character, self.Character }
+	raycastParams.RespectCanCollide = true
+
+	local previousVelocity = torso.AssemblyLinearVelocity
+	local startTime = Workspace:GetServerTimeNow()
 	local connection
 	connection = RunService.Heartbeat:Connect(function()
-		local isFinished = not torso.Parent
+		local airTime = Workspace:GetServerTimeNow() - startTime
+		if
+			not torso:IsDescendantOf(Workspace)
 			or character:GetAttribute(HOLD_ATTRIBUTE) ~= nil
-			or Workspace:GetServerTimeNow() > endTime
-		local speed = torso.AssemblyLinearVelocity.Magnitude
-		local speedLoss = previousSpeed - speed
-		previousSpeed = speed
-		if not isFinished and speedLoss < MonsterConfig.ImpactMinSpeedLoss then
+			or airTime > MonsterConfig.ThrowMaxAirTime
+		then
+			connection:Disconnect()
+			return
+		end
+
+		local velocity = torso.AssemblyLinearVelocity
+		local isStopped = velocity.Y - previousVelocity.Y > LANDING_SPEED_LOSS
+			or velocity.Magnitude < LANDING_REST_SPEED
+		local impactDirection = previousVelocity * Vector3.new(1, 0, 1) / MonsterConfig.ThrowLift
+		previousVelocity = velocity
+		if
+			airTime < LANDING_GRACE
+			or not isStopped
+			or not Workspace:Raycast(torso.Position, Vector3.new(0, -LANDING_HEIGHT, 0), raycastParams)
+		then
 			return
 		end
 		connection:Disconnect()
-		if not isFinished then
-			self:Damage(character, speedLoss * MonsterConfig.ImpactDamagePerSpeed)
-		end
+		self:Splatter(character, impactDirection)
 	end)
+end
+
+function MonsterBody.Splatter(self, character: Model, direction: Vector3?)
+	local GoreService = Framework.Services.GoreService
+	local humanoid = getHumanoid(character)
+	if humanoid then
+		humanoid.Health = 0
+	end
+	GoreService:Bleed(character, 1, direction)
+	GoreService:BurstTorso(character)
+	GoreService:DismemberRandom(
+		character,
+		Framework.Common.GoreConfig.LimbsLostOnDeath,
+		if self.Held and self.Held.Character == character then self.Held.Grip else nil
+	)
 end
 
 function MonsterBody.Throw(self, direction: Vector3): boolean
@@ -360,21 +399,18 @@ end
 
 function MonsterBody.LetFly(self, direction: Vector3)
 	local character = self:Detach()
-	local velocity = direction.Unit * MonsterConfig.ThrowSpeed + Vector3.new(0, MonsterConfig.ThrowLift, 0)
-	Framework.Modules.Ragdoll.Launch(character, velocity, MonsterConfig.ThrowStunDuration)
-	self:WatchImpact(character)
+	local velocity = direction.Unit * Vector3.new(1, 0, 1) * MonsterConfig.ThrowSpeed
+		+ Vector3.new(0, MonsterConfig.ThrowLift, 0)
+	Framework.Modules.Ragdoll.Launch(character, velocity, MonsterConfig.ThrowMaxAirTime)
+	self:WatchLanding(character)
 end
 
-function MonsterBody.Damage(self, character: Model, amount: number)
+function MonsterBody.Damage(self, character: Model, amount: number, direction: Vector3?)
 	local Services = Framework.Services
-	Services.GoreService:Bleed(character, math.clamp(amount / 100, 0.1, 1))
 	if Services.BleedOutService:Damage(character, amount) then
-		Services.GoreService:BurstTorso(character)
-		Services.GoreService:DismemberRandom(
-			character,
-			Framework.Common.GoreConfig.LimbsLostOnDeath,
-			if self.Held then self.Held.Grip else nil
-		)
+		self:Splatter(character, direction)
+	else
+		Services.GoreService:Bleed(character, math.clamp(amount / 60, 0.1, 1), direction)
 	end
 end
 
@@ -424,7 +460,7 @@ function MonsterBody.Stab(self): boolean
 	self.Performed:Fire("SpikeAttack")
 	local target = if self.Held then self.Held.Character else self:FindTarget(Tags.Victim, MonsterConfig.SpikeReach)
 	if target then
-		self:Damage(target, MonsterConfig.SpikeDamage)
+		self:Damage(target, MonsterConfig.SpikeDamage, self.RootPart.CFrame.LookVector)
 		Framework.Services.BleedOutService:Wound(target, MonsterConfig.SpikeBleedRate, MonsterConfig.SpikeBleedDuration)
 	end
 	return true
@@ -440,7 +476,7 @@ function MonsterBody.Attack(self): boolean
 	self.Performed:Fire("Attack")
 	local target = self:FindTarget(Tags.Victim)
 	if target then
-		self:Damage(target, MonsterConfig.AttackDamage)
+		self:Damage(target, MonsterConfig.AttackDamage, self.RootPart.CFrame.LookVector)
 		local direction = self.RootPart.CFrame.LookVector + Vector3.yAxis / 2
 		Framework.Modules.Ragdoll.Launch(
 			target,
@@ -451,20 +487,57 @@ function MonsterBody.Attack(self): boolean
 	return true
 end
 
-function MonsterBody.ApplyKillEffect(_self, character: Model, effectName: string)
-	local GoreService = Framework.Services.GoreService
-	if LIMB_EFFECTS[effectName] then
-		GoreService:Dismember(character, effectName)
-		Framework.Services.BleedOutService:LoseLimb(character)
+-- Hangs a torn off piece from the end of the left arm, so it swings as the monster moves.
+function MonsterBody.HoldPiece(self, piece: BasePart, duration: number)
+	local arm = findPart(self.Character, SPIKE_ARM_NAMES)
+	if not arm then
 		return
 	end
+	local pieceTrove = self.Trove:Add(Framework.Trove.new())
+	local armOffset = getGripOffset(arm)
+	local pieceOffset = CFrame.new(0, piece.Size.Y / 2, 0)
+	local limb = piece.Parent :: Instance
+	for _, descendant in limb:GetDescendants() do
+		if descendant:IsA("BasePart") and descendant.CanCollide then
+			descendant.CanCollide = false
+			pieceTrove:Add(function()
+				descendant.CanCollide = true
+			end)
+		end
+	end
 
+	piece.AssemblyLinearVelocity = Vector3.zero
+	piece.CFrame = CFrame.new((arm.CFrame * armOffset).Position) * pieceOffset:Inverse()
+	local armAttachment = pieceTrove:Add(Instance.new("Attachment"))
+	armAttachment.CFrame = armOffset
+	armAttachment.Parent = arm
+	local pieceAttachment = pieceTrove:Add(Instance.new("Attachment"))
+	pieceAttachment.CFrame = pieceOffset
+	pieceAttachment.Parent = piece
+	local socket = pieceTrove:Add(Instance.new("BallSocketConstraint"))
+	socket.Attachment0 = armAttachment
+	socket.Attachment1 = pieceAttachment
+	socket.Parent = piece
+
+	Framework.Modules.Ragdoll.SetOwner(limb :: Model, self.Owner)
+	pieceTrove:Add(function()
+		Framework.Modules.Ragdoll.SetOwner(limb :: Model, nil)
+	end)
+	task.delay(duration, function()
+		self.Trove:Remove(pieceTrove)
+	end)
+end
+
+-- Returns the piece that came off, if one did.
+function MonsterBody.ApplyKillEffect(_self, character: Model, effectName: string): BasePart?
+	local GoreService = Framework.Services.GoreService
 	local humanoid = getHumanoid(character)
 	if humanoid then
 		humanoid.Health = 0
 	end
-	if effectName == "Head" then
-		GoreService:Dismember(character, "Head")
+	if LIMB_EFFECTS[effectName] then
+		local _, piece = GoreService:Dismember(character, effectName)
+		return piece
 	elseif effectName == "CrushHead" then
 		GoreService:CrushHead(character)
 	elseif effectName == "Torso" then
@@ -472,6 +545,7 @@ function MonsterBody.ApplyKillEffect(_self, character: Model, effectName: string
 	elseif effectName == "Halve" then
 		GoreService:Halve(character)
 	end
+	return nil
 end
 
 function MonsterBody.PickKill(self, from: string, character: Model): string?
@@ -481,9 +555,11 @@ function MonsterBody.PickKill(self, from: string, character: Model): string?
 		if kill.From ~= from or kill.IsSpike ~= (self.Spike ~= nil) then
 			continue
 		end
-		local effectName = kill.Hits[#kill.Hits].Effect
-		local needsHead = effectName == "Head" or effectName == "CrushHead"
-		local needsTorso = effectName == "Torso" or effectName == "Halve"
+		local needsHead, needsTorso = false, false
+		for _, hit in kill.Hits do
+			needsHead = needsHead or hit.Effect == "Head" or hit.Effect == "CrushHead"
+			needsTorso = needsTorso or hit.Effect == "Torso" or hit.Effect == "Halve"
+		end
 		if (needsHead and not hasHead) or (needsTorso and character:GetAttribute("IsTorsoBurst")) then
 			continue
 		end
@@ -510,17 +586,22 @@ function MonsterBody.RunKill(self, killName: string, character: Model)
 			and (not isHeld or (self.Held ~= nil and self.Held.Character == character))
 	end
 
-	for index, hit in kill.Hits do
+	for _, hit in kill.Hits do
 		task.wait(hit.Time - elapsedTime)
 		elapsedTime = hit.Time
 		if not canContinue() then
 			break
 		end
-		Framework.Services.GoreService:Bleed(character, if hit.Effect == "None" then 0.1 else 1)
-		self:ApplyKillEffect(character, hit.Effect)
-		local humanoid = getHumanoid(character)
-		if index == #kill.Hits and humanoid then
-			humanoid.Health = 0
+		if hit.Effect ~= "None" then
+			Framework.Services.GoreService:Bleed(
+				character,
+				if hit.Effect == "Blood" then BLOOD_BEAT_AMOUNT else 1,
+				self.RootPart.CFrame.LookVector
+			)
+		end
+		local piece = self:ApplyKillEffect(character, hit.Effect)
+		if piece and hit.HeldUntil then
+			self:HoldPiece(piece, hit.HeldUntil - hit.Time)
 		end
 	end
 	if canContinue() then

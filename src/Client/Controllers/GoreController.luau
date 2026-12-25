@@ -1,126 +1,144 @@
 local CollectionService = game:GetService("CollectionService")
 local Debris = game:GetService("Debris")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Framework = require(script:FindFirstAncestor("MainModule"))
 
+local Blood = Framework.Modules.Blood
 local GoreConfig = Framework.Common.GoreConfig
 local Tags = Framework.Common.Tags
 
 local GoreService = Framework.Server.GoreService
 
-local PARTICLE_LIFETIME = 1.2
-local STAIN_DISTANCE = 14
-local STAIN_THICKNESS = 0.05
-local STAIN_INTERVAL = 0.4
-local BLEED_RATE = 25
+local MIST_LIFETIME = 0.7
+local PULSE_INTERVAL = 0.42
+local POOL_MIN_AMOUNT = 0.4
+local SPRAY_SPREAD = 0.45
+local JET_SPREAD = 0.2
+local SMEAR_DISTANCE = 1.2
+local SMEAR_WIDTH = 1.1
 
-local GoreController = {}
+local GoreController = {
+	Dependencies = { "ImpactController" },
+}
 
-local stains: { BasePart } = {}
-local stainsFolder: Folder = nil :: any
+local lastSmears: { [Model]: RaycastResult } = {}
 
-local function createEmitter(part: BasePart): ParticleEmitter
+local function emitMist(part: BasePart, amount: number)
 	local emitter = Instance.new("ParticleEmitter")
-	emitter.Name = "Blood"
+	emitter.Name = "BloodMist"
 	emitter.Enabled = false
+	emitter.Texture = GoreConfig.MistTexture
 	emitter.Color = ColorSequence.new(GoreConfig.BloodColor)
 	emitter.LightInfluence = 1
-	emitter.Lifetime = NumberRange.new(PARTICLE_LIFETIME / 2, PARTICLE_LIFETIME)
-	emitter.Speed = NumberRange.new(6, 18)
+	emitter.Lifetime = NumberRange.new(MIST_LIFETIME / 2, MIST_LIFETIME)
+	emitter.Speed = NumberRange.new(2, 9)
+	emitter.Drag = 4
 	emitter.SpreadAngle = Vector2.new(180, 180)
-	emitter.Acceleration = Vector3.new(0, -Workspace.Gravity / 4, 0)
-	emitter.Size = NumberSequence.new(0.5, 0.1)
+	emitter.Acceleration = Vector3.new(0, -8, 0)
+	emitter.Rotation = NumberRange.new(0, 360)
+	emitter.Size = NumberSequence.new(0.4 + amount * 0.6, 1.2 + amount * 1.6)
+	emitter.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.45),
+		NumberSequenceKeypoint.new(1, 1),
+	})
 	emitter.Parent = part
-	return emitter
+	emitter:Emit(math.ceil(GoreConfig.MistParticles * amount))
+	Debris:AddItem(emitter, MIST_LIFETIME)
 end
 
-local function getRaycastParams(): RaycastParams
-	local ignoredInstances: { Instance } = { stainsFolder }
-	for _, tagName in { Tags.Victim, Tags.Monster, Tags.Corpse } do
-		for _, character in CollectionService:GetTagged(tagName) do
-			table.insert(ignoredInstances, character)
-		end
-	end
-	local raycastParams = RaycastParams.new()
-	raycastParams.FilterType = Enum.RaycastFilterType.Exclude
-	raycastParams.FilterDescendantsInstances = ignoredInstances
-	return raycastParams
-end
-
-local function addStain(position: Vector3, diameter: number)
-	local offset = Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * 3
-	local result = Workspace:Raycast(position + offset, Vector3.new(0, -STAIN_DISTANCE, 0), getRaycastParams())
-	-- A moving part would leave its stain hanging in the air.
-	if not result or not (result.Instance :: BasePart).Anchored then
-		return
-	end
-
-	local stain = Instance.new("Part")
-	stain.Name = "BloodStain"
-	stain.Shape = Enum.PartType.Cylinder
-	stain.Size = Vector3.new(STAIN_THICKNESS, diameter, diameter)
-	stain.CFrame = CFrame.lookAlong(result.Position, result.Normal) * CFrame.Angles(0, math.rad(90), 0)
-	stain.Color = GoreConfig.BloodColor
-	stain.Material = Enum.Material.SmoothPlastic
-	stain.Reflectance = 0.1
-	stain.Anchored = true
-	stain.CanCollide = false
-	stain.CanTouch = false
-	stain.CanQuery = false
-	stain.CastShadow = false
-	stain.Parent = stainsFolder
-
-	table.insert(stains, stain)
-	if #stains > GoreConfig.MaxStains then
-		local oldestStain = table.remove(stains, 1) :: BasePart
-		oldestStain:Destroy()
-	end
-	Debris:AddItem(stain, GoreConfig.StainLifetime)
-end
-
-function GoreController:Bleed(part: BasePart, amount: number, duration: number)
-	local level = GoreConfig.Levels[GoreConfig.Level]
-	local bloodAmount = level.BloodAmount * amount
+-- direction is where the blood is knocked towards. Without one it goes every way.
+function GoreController:Bleed(part: BasePart, amount: number, duration: number, direction: Vector3?)
+	local bloodAmount = GoreConfig.Levels[GoreConfig.Level].BloodAmount * amount
 	if bloodAmount <= 0 then
 		return
 	end
 
-	local emitter = createEmitter(part)
-	emitter:Emit(math.ceil(GoreConfig.BurstParticles * bloodAmount))
-	emitter.Rate = BLEED_RATE * bloodAmount
-	emitter.Enabled = duration > 0
-	Debris:AddItem(emitter, duration + PARTICLE_LIFETIME)
-	task.delay(duration, function()
-		emitter.Enabled = false
-	end)
-
-	if not level.HasStains then
-		return
+	Framework.Controllers.ImpactController:Hit(part.Position, bloodAmount)
+	emitMist(part, bloodAmount)
+	Blood.Spray(
+		part.Position,
+		if direction then direction + Vector3.yAxis * 0.3 else Vector3.yAxis,
+		math.ceil(GoreConfig.BurstDroplets * bloodAmount),
+		GoreConfig.SpraySpeed,
+		if direction then SPRAY_SPREAD else 1
+	)
+	if bloodAmount >= POOL_MIN_AMOUNT then
+		Blood.Pool(part.Position, GoreConfig.PoolDiameter * bloodAmount, GoreConfig.PoolDuration)
 	end
-	addStain(part.Position, 1 + 3 * bloodAmount)
-	for _ = 1, math.floor(duration / STAIN_INTERVAL) do
-		task.wait(STAIN_INTERVAL)
+
+	-- An open wound goes on pumping, weaker each time, from the same side of the part as it turns.
+	local localDirection = part.CFrame:VectorToObjectSpace(direction or Vector3.yAxis)
+	local pulseCount = math.floor(duration / PULSE_INTERVAL)
+	for pulse = 1, pulseCount do
+		task.wait(PULSE_INTERVAL)
 		if not part:IsDescendantOf(Workspace) then
 			return
 		end
-		addStain(part.Position, 0.5 + math.random())
+		local pressure = 1 - pulse / (pulseCount + 1)
+		Blood.Spray(
+			part.Position,
+			part.CFrame:VectorToWorldSpace(localDirection),
+			math.ceil(GoreConfig.PulseDroplets * bloodAmount * pressure),
+			GoreConfig.SpraySpeed * (0.3 + 0.5 * pressure),
+			JET_SPREAD
+		)
+	end
+	if pulseCount > 0 then
+		Blood.Pool(part.Position, GoreConfig.PoolDiameter * 0.7 * bloodAmount, GoreConfig.PoolDuration)
 	end
 end
 
-function GoreController:Init()
-	stainsFolder = Instance.new("Folder")
-	stainsFolder.Name = "BloodStains"
-	stainsFolder.Parent = Workspace
+local function getSmearPart(character: Model): BasePart?
+	if character:GetAttribute("HeldMode") ~= "Drag" then
+		return nil
+	end
+	if not character:GetAttribute("IsBleedingOut") and not character:HasTag(Tags.Corpse) then
+		return nil
+	end
+	return (character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")) :: any
+end
+
+local function updateSmears()
+	local dragged: { [Model]: boolean } = {}
+	for _, tagName in { Tags.Victim, Tags.Corpse } do
+		for _, character in CollectionService:GetTagged(tagName) do
+			local part = getSmearPart(character)
+			local ground = if part then Blood.FindGround(part.Position) else nil
+			if not ground then
+				continue
+			end
+			dragged[character] = true
+			local lastSmear = lastSmears[character]
+			local distance = if lastSmear then (ground.Position - lastSmear.Position).Magnitude else math.huge
+			if distance < SMEAR_DISTANCE then
+				continue
+			end
+			-- Too far apart means they were moved, not dragged.
+			if lastSmear and distance < SMEAR_DISTANCE * 5 then
+				Blood.Smear(lastSmear, ground, SMEAR_WIDTH)
+			end
+			lastSmears[character] = ground
+		end
+	end
+	for character in lastSmears do
+		if not dragged[character] then
+			lastSmears[character] = nil
+		end
+	end
 end
 
 function GoreController:Start()
 	-- The part is nil when it is somewhere this player has not streamed in.
-	GoreService.Bled:Connect(function(part: BasePart?, amount: number, duration: number)
+	GoreService.Bled:Connect(function(part: BasePart?, amount: number, duration: number, direction: Vector3?)
 		if part then
-			self:Bleed(part, amount, duration)
+			self:Bleed(part, amount, duration, direction)
 		end
 	end)
+	if GoreConfig.Levels[GoreConfig.Level].HasStains then
+		RunService.Heartbeat:Connect(updateSmears)
+	end
 end
 
 return GoreController

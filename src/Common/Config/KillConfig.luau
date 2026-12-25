@@ -3,9 +3,11 @@
 --
 -- From:    "Held" for someone in the monster's hand, "Downed" for someone bleeding out in reach
 -- IsSpike: whether it is used with the hand spike out or away
--- Hits:    what happens and when, in seconds from the start. Every kill is fatal by its last hit.
+-- Hits:    what happens and when, in seconds from the start. The first hit is what kills them.
 -- Effects: LeftArm, RightArm, LeftLeg, RightLeg and Head come off. CrushHead ruins the head where it is,
---          Torso tears it open, Halve takes the lower half away, and None leaves no wound.
+--          Torso tears it open, Halve takes the lower half away, None leaves no wound, and Blood
+--          only draws more blood, for a blade coming back out or a second blow.
+-- HeldUntil: on a hit that takes a piece off, when the monster lets go of it, in seconds from the start
 return {
 	Cooldown = 1,
 

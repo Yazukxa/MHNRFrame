@@ -538,7 +538,7 @@ A player is the monster. An admin can try it from the console (**F2**):
 | Left mouse | R2 | hit |
 | E | X | pick up and carry; while dragging, switch to carrying |
 | Q | Y | grab by the leg and drag; while carrying, switch to dragging |
-| Right mouse | L2 | throw whoever is held where the camera looks |
+| Right mouse | L2 | throw whoever is held high into the air, the way the camera looks; the landing kills them |
 | R | R1 | tear a limb off whoever is held; they bleed out from it |
 | V | D-pad right | kill whoever is held, or whoever is bleeding out in front, with a random kill move |
 | T | D-pad left | grow the left hand into a spike, or put it away |
@@ -572,7 +572,7 @@ Deal damage through `Framework.Services.BleedOutService:Damage(character, amount
 
 ### Kill moves
 
-`Common/Config/KillConfig` lists every kill: who it works on, whether it needs the spike, how long it takes, and what happens at which moment. Copy an entry to add one.
+`Common/Config/KillConfig` lists every kill: who it works on, whether it needs the spike, how long it takes, and what happens at which moment. The first hit is the one that kills. Copy an entry to add one. `HeldUntil` on a hit hangs the torn off piece from the left hand until then, and the effect `Blood` draws more blood without a new wound.
 
 A part named `HandSpike` in `Server/Assets`, pointing down, replaces the plain spike.
 
@@ -583,6 +583,10 @@ A part named `HandSpike` in `Server/Assets`, pointing down, replaces the plain s
 ### Gore
 
 `Common/Config/GoreConfig` sets the `Level`: `Full`, `Light` (a little blood, nothing comes off) or `Off`. Full needs an 18+ rating on Roblox.
+
+Each player's own machine draws the blood. Droplets fly and land where they hit, run down walls, gather into pools and dry darker, and a bleeding body leaves a smear when it is dragged. The amounts, colours and how long it stays are in the same config. To spill some, call `GoreService:Bleed(character, amount, direction)` on the server or `GoreController:Bleed(part, amount, duration, direction)` on a client, with an amount from 0 to 1.
+
+`Common/Config/ImpactConfig` sets how violence feels up close: camera shake, blood on the screen, and sight that fades while bleeding out. The shake is off for players who have reduced motion turned on.
 
 `Common/Config/GibConfig` names the gib pack and says how it is laid out. It is looked for in `Server/Assets`, then in Workspace, and moved out of Workspace when the game starts. Scripts in it are removed. A lost limb leaves a stump from `Limbs`, a lost head becomes one from `Head`, some kills open the torso with one from `Torso`, and chunks from `GFX` fly off. The pack fits R6 bodies; an R15 one still loses limbs, but gets no stump or torn torso.
 
