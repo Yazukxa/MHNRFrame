@@ -9,20 +9,25 @@ local DEAD_ATTRIBUTE = "IsDead"
 local HEARS_SELF_ATTRIBUTE = "HearsOwnVoice"
 local MONSTER_ATTRIBUTE = "IsMonster"
 local MIMICKING_ATTRIBUTE = "IsMimicking"
+local SCRAMBLE_ATTRIBUTE = "Scramble"
 local MIMIC_PITCH_ATTRIBUTE = "MimicPitch"
 local HEAD_TIMEOUT = 5
 -- As far as AudioPitchShifter goes.
 local MIN_PITCH = 0.5
 local MAX_PITCH = 2
 -- A voice goes through these in order on its way from the microphone to the speaker's head.
-local NODE_CLASSES = {
-	"AudioPitchShifter",
-	"AudioDistortion",
-	"AudioEqualizer",
-	"AudioTremolo",
-	"AudioReverb",
-	"AudioEcho", -- only ever a delay: the original is silenced and it repeats once
-	"AudioFader",
+local NODES: { { Class: string, Name: string? } } = {
+	{ Class = "AudioPitchShifter" },
+	{ Class = "AudioDistortion" },
+	{ Class = "AudioEqualizer" },
+	{ Class = "AudioTremolo" },
+	-- Clients work these three themselves, in VoiceScrambleController.
+	{ Class = "AudioPitchShifter", Name = "SlurPitchShifter" },
+	{ Class = "AudioEcho", Name = "StutterEcho" },
+	{ Class = "AudioFader", Name = "DropoutFader" },
+	{ Class = "AudioReverb" },
+	{ Class = "AudioEcho" }, -- only ever a delay: the original is silenced and it repeats once
+	{ Class = "AudioFader" },
 }
 
 type Voice = {
@@ -87,6 +92,12 @@ local function getSettings(voice: Voice): { [string]: any }
 		for key, value in effect do
 			settings[key] = value
 		end
+		if effect.Scramble then
+			local amount = if voice.Character and effect.Attribute
+				then voice.Character:GetAttribute(effect.Attribute)
+				else nil
+			settings.Scramble = effect.Scramble * (if typeof(amount) == "number" then amount else 1)
+		end
 	end
 	settings.Pitch = if pitch ~= 1 then math.clamp(pitch, MIN_PITCH, MAX_PITCH) else nil
 	if voice.MimicPitch and VoiceConfig.Mimic.Delay > 0 then
@@ -121,6 +132,8 @@ local function refresh(voice: Voice)
 	nodes.AudioEcho.Bypass = settings.Delay == nil
 	nodes.AudioEcho.DelayTime = settings.Delay or 1
 
+	voice.Input:SetAttribute(SCRAMBLE_ATTRIBUTE, settings.Scramble)
+
 	nodes.AudioFader.Volume = settings.Volume or 1
 
 	if voice.Emitter then
@@ -136,15 +149,18 @@ local function onPlayerAdded(player: Player, trove: Types.Trove)
 
 	local nodes: { [string]: any } = {}
 	local previousNode: Instance = input
-	for _, className in NODE_CLASSES do
-		local node = Instance.new(className :: any) :: Instance
+	for _, nodeInfo in NODES do
+		local node = Instance.new(nodeInfo.Class :: any) :: Instance
+		node.Name = nodeInfo.Name or nodeInfo.Class
 		node.Parent = input
 		-- The player's own client unplugs MicrophoneWire, so they do not hear themselves.
 		wireUp(previousNode, node, if previousNode == input then "MicrophoneWire" else "Wire")
-		nodes[className] = node
+		nodes[node.Name] = node
 		previousNode = node
 	end
 	nodes.AudioEqualizer.MidRange = VoiceConfig.MidRange
+	nodes.SlurPitchShifter.Bypass = true
+	nodes.StutterEcho.Bypass = true
 	nodes.AudioEcho.DryLevel = -80
 	nodes.AudioEcho.WetLevel = 0
 	nodes.AudioEcho.Feedback = 0

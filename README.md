@@ -579,6 +579,16 @@ A hit that takes a victim's last health puts them down instead of killing them. 
 
 Deal damage through `Framework.Services.BleedOutService:Damage(character, amount)` to get this. A character has the attributes `IsBleedingOut` and `BleedOutEndsAt` while down, for UI.
 
+### Head trauma
+
+Every hit a survivor lives through adds to the `BrainDamage` attribute on their character, from 0 to 1 and gone when they are fine. It breaks up their voice for everyone who hears it, and wears off slowly once they have not been hit for a while. A respawn clears it. `Common/Config/BrainDamageConfig` says how much a hit does and how long recovery takes, and `Scramble` in `VoiceConfig` how it sounds.
+
+`headTrauma me 60` in the console gives you 60% of it and `headTrauma me 0` cures it. `testVoice me HeadTrauma` lets you hear the voice at its worst.
+
+```lua
+Framework.Services.BrainDamageService:Hurt(character, 40)
+```
+
 ### Kill moves
 
 `Common/Config/KillConfig` lists every kill: who it works on, whether it needs the spike, how long it takes, and what happens at which moment. The first hit is the one that kills. Copy an entry to add one. `HeldUntil` on a hit hangs the torn off piece from the left hand until then, and the effect `Blood` draws more blood without a new wound.
@@ -711,6 +721,7 @@ Players' voices go through `VoiceService`, which changes them while something is
 | `Player` | always, except for the monster | squeaky, like helium |
 | `Monster` | they are the monster | deep, rough and carries further |
 | `Held` | the monster is carrying or dragging them | shaky |
+| `HeadTrauma` | the character has `BrainDamage` | slurred, warped, stuttering and cutting out, worse the higher it is |
 | `BleedingOut` | the character has the attribute `IsBleedingOut` | weak, and only heard close by |
 | `Muffled` | a hand is over their mouth | hardly any words, and only heard right next to them |
 | `Dead` | they are dead, until they respawn | silent |

@@ -2,6 +2,7 @@ local Types = require(script.Parent.Types)
 
 export type Services = {
 	BleedOutService: Types.BleedOutService,
+	BrainDamageService: Types.BrainDamageService,
 	DataService: Types.DataService,
 	DummyService: Types.DummyService,
 	ClimbService: Types.ClimbService,
@@ -58,6 +59,7 @@ export type Common = {
 	CameraConfig: typeof(require(script.Parent.Common.Config.CameraConfig)),
 	DataConfig: typeof(require(script.Parent.Common.Config.DataConfig)),
 	BleedOutConfig: typeof(require(script.Parent.Common.Config.BleedOutConfig)),
+	BrainDamageConfig: typeof(require(script.Parent.Common.Config.BrainDamageConfig)),
 	DummyConfig: typeof(require(script.Parent.Common.Config.DummyConfig)),
 	FightConfig: typeof(require(script.Parent.Common.Config.FightConfig)),
 	GibConfig: typeof(require(script.Parent.Common.Config.GibConfig)),

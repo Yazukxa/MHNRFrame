@@ -15,12 +15,26 @@ return {
 		MaxPitch = 1.4,
 	},
 
+	-- What head trauma does to a voice, at its worst. Milder trauma does less of each.
+	Scramble = {
+		PitchDrop = 0.25, -- slurred and heavy
+		PitchWobble = 0.35, -- how far the pitch wanders off either way
+		WobbleSpeed = 1.6,
+		StuttersPerSecond = 1.1, -- the last moment repeats over itself
+		StutterLength = NumberRange.new(0.25, 0.7),
+		StutterInterval = 0.09,
+		StutterFeedback = 0.8,
+		DropoutsPerSecond = 1.6, -- the voice cuts out
+		DropoutLength = NumberRange.new(0.08, 0.4),
+	},
+
 	-- An effect is on while the speaker's character has its Attribute, or while VoiceService:SetEffect has it on.
 	-- Several can be on at once. Their pitches multiply; where two set anything else, the one further down wins.
 	--
 	-- Pitch 0.5 to 2, Distortion 0 to 1, LowGain, MidGain and HighGain in decibels (-80 to 10),
 	-- TremoloDepth 0 to 1 and TremoloFrequency 0.1 to 20 (shaking), ReverbLevel in decibels (-80 to 20),
-	-- ReverbTime in seconds, Volume 0 to 10, Range in studs. IsAlwaysOn
+	-- ReverbTime in seconds, Volume 0 to 10, Range in studs. Scramble 0 to 1
+	-- is how much of the above it does, times the attribute when that is a number. IsAlwaysOn
 	-- needs no attribute, Replaces turns that effect off while this one is on, and IsOffInMimicry turns it
 	-- off while mimicking.
 	Effects = {
@@ -49,6 +63,15 @@ return {
 			Pitch = 1.06,
 			TremoloDepth = 0.45,
 			TremoloFrequency = 7,
+		},
+		{
+			Name = "HeadTrauma",
+			Attribute = "BrainDamage",
+			Scramble = 1,
+			Distortion = 0.15,
+			HighGain = -12,
+			TremoloDepth = 0.3,
+			TremoloFrequency = 3,
 		},
 		{
 			Name = "BleedingOut",

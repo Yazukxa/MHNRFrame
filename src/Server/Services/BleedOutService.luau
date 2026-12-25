@@ -19,6 +19,7 @@ local BLOOD_AMOUNT = 0.2
 -- Damage goes through here. Running out of health puts a victim down to bleed out rather than
 -- killing them, unless they are down already or the hit is far more than they could take.
 local BleedOutService = {
+	Damaged = Framework.Signal.new() :: Types.Signal<Model, number>, -- a hit they lived through, and its damage
 	Downed = Framework.Signal.new() :: Types.Signal<Model>,
 	Revived = Framework.Signal.new() :: Types.Signal<Model, Player>,
 }
@@ -195,6 +196,7 @@ function BleedOutService:Damage(character: Model, amount: number): boolean
 	else
 		humanoid.Health -= amount
 	end
+	self.Damaged:Fire(character, amount)
 	return false
 end
 

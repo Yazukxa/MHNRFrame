@@ -271,6 +271,7 @@ export type GoreService = {
 }
 
 export type BleedOutService = {
+	Damaged: Signal<Model, number>,
 	Downed: Signal<Model>,
 	Revived: Signal<Model, Player>,
 	IsDowned: (self: BleedOutService, character: Model) -> boolean,
@@ -279,6 +280,12 @@ export type BleedOutService = {
 	Wound: (self: BleedOutService, character: Model, healthPerSecond: number, duration: number) -> (),
 	Damage: (self: BleedOutService, character: Model, amount: number) -> boolean,
 	Revive: (self: BleedOutService, character: Model, helper: Player) -> boolean,
+}
+
+export type BrainDamageService = {
+	Get: (self: BrainDamageService, character: Model) -> number,
+	Set: (self: BrainDamageService, character: Model, severity: number) -> (),
+	Hurt: (self: BrainDamageService, character: Model, damage: number) -> (),
 }
 
 export type VoiceService = {
