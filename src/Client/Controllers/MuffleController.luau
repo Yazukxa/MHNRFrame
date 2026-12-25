@@ -1,6 +1,7 @@
 local AnimationClipProvider = game:GetService("AnimationClipProvider")
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Framework = require(script:FindFirstAncestor("MainModule"))
@@ -23,8 +24,10 @@ local function loadAnimations()
 		local animationId: string? = nil
 		if assetId ~= 0 then
 			animationId = `rbxassetid://{assetId}`
-		elseif clip and clip:IsA("AnimationClip") then
+		elseif clip and clip:IsA("AnimationClip") and RunService:IsStudio() then
 			animationId = AnimationClipProvider:RegisterAnimationClip(clip) :: any
+		else
+			warn(`The {animationName} animation has no asset id in MuffleConfig`)
 		end
 		if animationId then
 			local animation = Instance.new("Animation")
