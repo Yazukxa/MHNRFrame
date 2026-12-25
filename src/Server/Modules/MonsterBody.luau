@@ -41,8 +41,17 @@ local function isAlive(character: Model): boolean
 	return humanoid ~= nil and humanoid.Health > 0
 end
 
+-- An R6 arm or leg is one part, so its hand or foot is the bottom of it.
+local function getGripOffset(part: BasePart): CFrame
+	if string.find(part.Name, "Arm$") or string.find(part.Name, "Leg$") then
+		return CFrame.new(0, -part.Size.Y / 2, 0)
+	end
+	return CFrame.identity
+end
+
 local function createAttachment(part: BasePart, trove: Types.Trove): Attachment
 	local attachment = trove:Add(Instance.new("Attachment"))
+	attachment.CFrame = getGripOffset(part)
 	attachment.Parent = part
 	return attachment
 end
@@ -83,6 +92,7 @@ function MonsterBody.new(character: Model, owner: Player?): Types.MonsterBody
 		Owner = owner,
 		Held = nil,
 		IsRushing = false,
+		IsCrouching = false,
 		IsDestroyed = false,
 		ReadyTimes = {},
 		Trove = Framework.Trove.new(),
@@ -103,7 +113,12 @@ function MonsterBody.new(character: Model, owner: Player?): Types.MonsterBody
 end
 
 function MonsterBody.RefreshMovement(self)
-	local speed = if self.IsRushing then MonsterConfig.RushSpeed else MonsterConfig.WalkSpeed
+	local speed = MonsterConfig.WalkSpeed
+	if self.IsRushing then
+		speed = MonsterConfig.RushSpeed
+	elseif self.IsCrouching then
+		speed = MonsterConfig.CrouchSpeed
+	end
 	if self.Held then
 		speed *= if self.Held.Mode == "Carry"
 			then MonsterConfig.CarrySpeedMultiplier
@@ -112,6 +127,11 @@ function MonsterBody.RefreshMovement(self)
 	self.Humanoid.UseJumpPower = false
 	self.Humanoid.JumpHeight = MonsterConfig.JumpHeight
 	self.Humanoid.WalkSpeed = speed
+
+	-- For the client to animate from.
+	self.Character:SetAttribute("IsRushing", self.IsRushing)
+	self.Character:SetAttribute("IsCrouching", self.IsCrouching)
+	self.Character:SetAttribute("HoldMode", if self.Held then self.Held.Mode else nil)
 end
 
 function MonsterBody.CanAct(self): boolean
@@ -181,11 +201,21 @@ function MonsterBody.Rush(self): boolean
 		return false
 	end
 	self.IsRushing = true
+	self.IsCrouching = false
 	self:RefreshMovement()
 	self.Trove:Add(task.delay(MonsterConfig.RushDuration, function()
 		self.IsRushing = false
 		self:RefreshMovement()
 	end))
+	return true
+end
+
+function MonsterBody.SetCrouching(self, isCrouching: boolean): boolean
+	if not self:CanAct() or self.IsRushing then
+		return false
+	end
+	self.IsCrouching = isCrouching
+	self:RefreshMovement()
 	return true
 end
 
@@ -205,13 +235,17 @@ function MonsterBody.Attach(self, character: Model, mode: string)
 	}
 	setHeldPhysics(character, COLLISION_GROUPS[mode], holdTrove)
 
-	local gripCFrame = if mode == "Carry" then hand.CFrame * CARRY_OFFSET else grip.CFrame.Rotation + hand.Position
+	local handOffset = getGripOffset(hand)
+	local handCFrame = hand.CFrame * handOffset
+	local gripCFrame = if mode == "Carry"
+		then handCFrame * CARRY_OFFSET
+		else (grip.CFrame.Rotation + handCFrame.Position) * getGripOffset(grip):Inverse()
 	character:PivotTo(gripCFrame * grip.CFrame:ToObjectSpace(character:GetPivot()))
 	if mode == "Carry" then
 		local weld = holdTrove:Add(Instance.new("Weld"))
 		weld.Part0 = hand
 		weld.Part1 = grip
-		weld.C0 = CARRY_OFFSET
+		weld.C0 = handOffset * CARRY_OFFSET
 		weld.Parent = hand
 	else
 		local socket = holdTrove:Add(Instance.new("BallSocketConstraint"))
@@ -348,6 +382,7 @@ function MonsterBody.Damage(self, character: Model, amount: number)
 	local GoreService = Framework.Services.GoreService
 	GoreService:Bleed(character, math.clamp(amount / 100, 0.1, 1))
 	if humanoid.Health <= 0 then
+		GoreService:BurstTorso(character)
 		GoreService:DismemberRandom(character, Framework.Common.GoreConfig.LimbsLostOnDeath)
 	end
 end

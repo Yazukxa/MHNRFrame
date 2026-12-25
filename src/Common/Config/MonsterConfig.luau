@@ -1,9 +1,10 @@
 return {
-	ModelName = "Monster", -- a rig in Server/Assets; without one the player's own avatar is scaled up
+	ModelName = "Monster", -- a rig in Server/Assets; without one the player's avatar is made R6, to fit the animations, and scaled up
 	Scale = 1.35,
 
 	WalkSpeed = 19,
 	JumpHeight = 16,
+	CrouchSpeed = 9,
 	CarrySpeedMultiplier = 0.8,
 	DragSpeedMultiplier = 0.9,
 

@@ -6,6 +6,8 @@ local Framework = require(script:FindFirstAncestor("MainModule"))
 local DummyConfig = Framework.Common.DummyConfig
 local Tags = Framework.Common.Tags
 
+local R6_LEG_HEIGHT = 2
+
 local DummyService = {}
 
 local dummies: { [Model]: boolean } = {}
@@ -35,7 +37,7 @@ function DummyService:Spawn(groundCFrame: CFrame): Model?
 	end
 	local dummy = (Players :: any):CreateHumanoidModelFromDescriptionAsync(
 		Instance.new("HumanoidDescription"),
-		Enum.HumanoidRigType.R15
+		Enum.HumanoidRigType.R6
 	)
 	local humanoid = dummy:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local rootPart = dummy:FindFirstChild("HumanoidRootPart") :: BasePart
@@ -46,7 +48,7 @@ function DummyService:Spawn(groundCFrame: CFrame): Model?
 		replace(dummy, groundCFrame)
 	end)
 	dummy.Parent = Workspace
-	dummy:PivotTo(groundCFrame * CFrame.new(0, humanoid.HipHeight + rootPart.Size.Y / 2, 0))
+	dummy:PivotTo(groundCFrame * CFrame.new(0, humanoid.HipHeight + rootPart.Size.Y / 2 + R6_LEG_HEIGHT, 0))
 	dummy:AddTag(Tags.Victim)
 	return dummy
 end

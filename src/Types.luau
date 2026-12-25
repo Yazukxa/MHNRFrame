@@ -140,7 +140,9 @@ export type MonsterBody = {
 	Owner: Player?,
 	Held: MonsterHold?,
 	IsRushing: boolean,
+	IsCrouching: boolean,
 	Rush: (self: MonsterBody) -> boolean,
+	SetCrouching: (self: MonsterBody, isCrouching: boolean) -> boolean,
 	Attack: (self: MonsterBody) -> boolean,
 	Grab: (self: MonsterBody, mode: string) -> boolean,
 	Release: (self: MonsterBody, stunDuration: number?) -> boolean,
@@ -157,6 +159,7 @@ export type MonsterService = {
 
 export type GoreService = {
 	Bleed: (self: GoreService, character: Model, amount: number) -> (),
+	BurstTorso: (self: GoreService, character: Model) -> boolean,
 	Dismember: (self: GoreService, character: Model, limbName: string) -> boolean,
 	DismemberRandom: (self: GoreService, character: Model, count: number, protectedPart: BasePart?) -> number,
 }

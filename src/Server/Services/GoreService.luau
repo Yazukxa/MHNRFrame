@@ -15,6 +15,8 @@ local LIMBS: { [string]: { string } } = {
 	RightLeg = { "RightUpperLeg", "RightLowerLeg", "RightFoot", "Right Leg" },
 }
 
+local BURST_ATTRIBUTE = "IsTorsoBurst"
+
 local GoreService = {
 	Client = {
 		-- Clients draw the blood: the part it comes from, how much from 0 to 1, how long it keeps bleeding.
@@ -139,6 +141,11 @@ function GoreService:Dismember(character: Model, limbName: string): boolean
 		return false
 	end
 	separateLimb(character, limbParts, limbName)
+	if limbName == "Head" then
+		Framework.Modules.Gibs.RuinHead(limbParts[1])
+	elseif #limbParts == 1 then
+		Framework.Modules.Gibs.AddStump(limbName, limbParts[1], stump)
+	end
 
 	local direction = limbParts[1].Position - stump.Position
 	local launchDirection = (if direction.Magnitude > 0.01 then direction.Unit else Vector3.yAxis) + Vector3.yAxis
@@ -150,9 +157,23 @@ function GoreService:Dismember(character: Model, limbName: string): boolean
 		end
 		part.AssemblyLinearVelocity = launchDirection * GoreConfig.LimbLaunchSpeed
 	end
-	Framework.Modules.Gibs.Scatter(limbParts[1].Position, launchDirection)
+	Framework.Modules.Gibs.Scatter(limbParts[1].Position, launchDirection, limbName == "Head")
 	self.Client.Bled:FireAll(limbParts[1], 1, GoreConfig.StumpBleedDuration)
 	self.Client.Bled:FireAll(stump, 1, GoreConfig.StumpBleedDuration)
+	return true
+end
+
+-- Tears the torso open. Only for the dead, and only R6 bodies, which is what the gib pack fits.
+function GoreService:BurstTorso(character: Model): boolean
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local torso = character:FindFirstChild("Torso")
+	local isDead = humanoid ~= nil and humanoid.Health <= 0
+	if not getLevel().HasDismemberment or not isDead or not torso or character:GetAttribute(BURST_ATTRIBUTE) then
+		return false
+	end
+	character:SetAttribute(BURST_ATTRIBUTE, true)
+	Framework.Modules.Gibs.BurstTorso(torso :: BasePart)
+	Framework.Modules.Gibs.Scatter((torso :: BasePart).Position, Vector3.yAxis, false)
 	return true
 end
 

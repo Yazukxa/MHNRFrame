@@ -542,8 +542,9 @@ A player is the monster. An admin can try it from the console (**F2**):
 | R | R1 | tear a limb off whoever is held |
 | G | B | let go |
 | Left Shift | L3 | burst of speed |
+| C | D-pad down | crouch, on and off |
 
-Speeds, damage, reach and cooldowns are in `Common/Config/MonsterConfig`. A rig named `Monster` in `Server/Assets` becomes the monster's body; without one, the player's avatar is scaled up. The server decides every hit and grab.
+Speeds, damage, reach and cooldowns are in `Common/Config/MonsterConfig`. A rig named `Monster` in `Server/Assets` becomes the monster's body; without one, the player's avatar is rebuilt as R6 and scaled up. The server decides every hit and grab.
 
 ```lua
 Framework.Services.MonsterService:SetMonster(player, true)
@@ -552,11 +553,15 @@ Framework.Services.DummyService:Spawn(CFrame.new(0, 0, 0))
 
 `Server/Modules/MonsterBody` holds the abilities and only knows about a character, so an AI can use the same ones: `MonsterBody.new(rig)`, then `:Grab("Drag")`, `:Throw(direction)` and the rest.
 
+### Animations
+
+`Common/Config/MonsterAnimationConfig` lists the monster's animations: `Idle`, `Walk`, `Run` (the burst of speed), `Jump`, `Fall`, `Landing`, `CrouchIdle`, `CrouchWalk` and `DragWalk`. Publish each one from the account or group that owns the game, then put its asset id there. Until then, Studio plays the copies saved in `Workspace.AnimationRig`; a live game cannot.
+
 ### Gore
 
 `Common/Config/GoreConfig` sets the `Level`: `Full`, `Light` (a little blood, nothing comes off) or `Off`. Full needs an 18+ rating on Roblox.
 
-`Common/Config/GibConfig` names the gib pack. It is looked for in `Server/Assets`, then in Workspace, and moved out of Workspace when the game starts. Every part or model directly inside it, or in folders inside it, is one gib. Scripts in the pack are removed.
+`Common/Config/GibConfig` names the gib pack and says how it is laid out. It is looked for in `Server/Assets`, then in Workspace, and moved out of Workspace when the game starts. Scripts in it are removed. A lost limb leaves a stump from `Limbs`, a lost head becomes one from `Head`, a killing hit or throw opens the torso with one from `Torso`, and chunks from `GFX` fly off. The pack fits R6 bodies; an R15 one still loses limbs, but gets no stump or torn torso.
 
 ## Getting it into a place
 

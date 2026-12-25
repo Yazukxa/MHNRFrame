@@ -7,51 +7,52 @@ local GibConfig = Framework.Common.GibConfig
 
 local Gibs = {}
 
-local FOLDER_NAME = "Gibs"
+local FOLDER_NAME = "LooseGibs"
+local ALIGNMENT_PART_NAME = "Middle"
+local HEAD_SKIN_NAME = "skin"
+local WOUND_ATTACHMENT_NAME = "SUDDENWOUND"
+local BLEED_ATTACHMENT_NAME = "MIDDLE"
+-- The part of a gib that shows the character's own colour.
+local SKIN_NAMES = { Limb = true, skin = true, Skin = true }
 
-local templates: { PVInstance }? = nil
-local activeGibs: { PVInstance } = {}
-local gibsFolder: Folder? = nil
+local pack: Instance? = nil
+local looseGibs: { PVInstance } = {}
+local looseGibsFolder: Folder? = nil
 
-local function collectTemplates(container: Instance, found: { PVInstance })
-	for _, child in container:GetChildren() do
-		if child:IsA("Folder") then
-			collectTemplates(child, found)
-		elseif child:IsA("BasePart") or (child:IsA("Model") and child:FindFirstChildWhichIsA("BasePart", true)) then
-			table.insert(found, child)
-		end
+-- Moves the pack out of Workspace so it is not standing in the map. It usually comes from outside
+-- the project, so none of its scripts get to run.
+function Gibs.Load()
+	local foundPack = Framework.ServerAssets:FindFirstChild(GibConfig.PackName)
+		or Workspace:FindFirstChild(GibConfig.PackName)
+	if not foundPack then
+		warn(`No gib pack named "{GibConfig.PackName}" in Server/Assets or Workspace, so limbs come off without gibs`)
+		return
 	end
-end
-
--- The pack usually comes from outside the project, so none of its scripts get to run in a gib.
-local function removeScripts(pack: Instance)
-	for _, descendant in pack:GetDescendants() do
+	for _, descendant in foundPack:GetDescendants() do
 		if descendant:IsA("LuaSourceContainer") then
 			descendant:Destroy()
 		end
 	end
+	foundPack.Parent = Framework.ServerAssets
+	pack = foundPack
 end
 
-local function getTemplates(): { PVInstance }
-	if templates then
+local function getTemplates(folderNames: { string }, namePrefix: string?): { PVInstance }
+	local folder = pack
+	for _, folderName in folderNames do
+		folder = if folder then folder:FindFirstChild(folderName) else nil
+	end
+	local templates: { PVInstance } = {}
+	if not folder then
 		return templates
 	end
-	local found: { PVInstance } = {}
-	templates = found
-
-	local pack = Framework.ServerAssets:FindFirstChild(GibConfig.PackName)
-		or Workspace:FindFirstChild(GibConfig.PackName)
-	if not pack then
-		warn(`No gib pack named "{GibConfig.PackName}" in Server/Assets or Workspace, so limbs come off without gibs`)
-		return found
+	for _, child in folder:GetChildren() do
+		local isMatch = not namePrefix or string.sub(child.Name, 1, #namePrefix) == namePrefix
+		if isMatch and (child:IsA("BasePart") or child:IsA("Model")) then
+			table.insert(templates, child)
+		end
 	end
-	removeScripts(pack)
-	pack.Parent = Framework.ServerAssets
-	collectTemplates(pack, found)
-	if #found == 0 then
-		warn(`The gib pack "{GibConfig.PackName}" has no parts or models in it`)
-	end
-	return found
+	return templates
 end
 
 local function getParts(gib: PVInstance): { BasePart }
@@ -67,63 +68,139 @@ local function getParts(gib: PVInstance): { BasePart }
 	return parts
 end
 
-local function weldTogether(parts: { BasePart })
-	for index = 2, #parts do
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = parts[1]
-		weld.Part1 = parts[index]
-		weld.Parent = parts[index]
+local function setEmittersEnabled(gib: Instance, attachmentName: string, isEnabled: boolean)
+	for _, descendant in gib:GetDescendants() do
+		if descendant:IsA("ParticleEmitter") and descendant.Parent and descendant.Parent.Name == attachmentName then
+			descendant.Enabled = isEnabled
+		end
 	end
 end
 
--- Puts a gib in the world. It goes away after a while, or sooner when there are too many.
+local function bleed(gib: Instance)
+	setEmittersEnabled(gib, WOUND_ATTACHMENT_NAME, true)
+	setEmittersEnabled(gib, BLEED_ATTACHMENT_NAME, true)
+	task.delay(GibConfig.WoundDuration, setEmittersEnabled, gib, WOUND_ATTACHMENT_NAME, false)
+	task.delay(GibConfig.BleedDuration, setEmittersEnabled, gib, BLEED_ATTACHMENT_NAME, false)
+end
+
+local function weld(part0: BasePart, part1: BasePart)
+	local weldConstraint = Instance.new("WeldConstraint")
+	weldConstraint.Part0 = part0
+	weldConstraint.Part1 = part1
+	weldConstraint.Parent = part1
+end
+
+-- Fits a gib over a body part, in that part's colour, and fixes it to another one or the same one.
+local function fit(template: PVInstance, bodyPart: BasePart, attachTo: BasePart, scale: number, alignmentName: string)
+	local gib = template:Clone()
+	local alignmentPart = gib:FindFirstChild(alignmentName)
+	if not gib:IsA("Model") or not alignmentPart or not alignmentPart:IsA("BasePart") then
+		gib:Destroy()
+		return
+	end
+	gib:ScaleTo(scale)
+	gib:PivotTo(bodyPart.CFrame * alignmentPart.CFrame:ToObjectSpace(gib:GetPivot()))
+	for _, part in getParts(gib) do
+		part.Anchored = false
+		part.CanCollide = false
+		part.CanTouch = false
+		part.CanQuery = false
+		part.Massless = true
+		if SKIN_NAMES[part.Name] then
+			part.Color = bodyPart.Color
+		end
+	end
+	weld(attachTo, alignmentPart)
+	gib.Parent = attachTo.Parent
+	bleed(gib)
+end
+
+local function hide(bodyPart: BasePart)
+	bodyPart.Transparency = 1
+	for _, child in bodyPart:GetChildren() do
+		if child:IsA("Decal") then
+			child:Destroy()
+		end
+	end
+end
+
+local function getRandom(templates: { PVInstance }): PVInstance?
+	return if #templates > 0 then templates[math.random(#templates)] else nil
+end
+
+-- Puts something loose in the world. It goes away after a while, or sooner when there are too many.
 function Gibs.Add(gib: PVInstance)
-	if not gibsFolder then
+	if not looseGibsFolder then
 		local folder = Instance.new("Folder")
 		folder.Name = FOLDER_NAME
 		folder.Parent = Workspace
-		gibsFolder = folder
+		looseGibsFolder = folder
 	end
-	gib.Parent = gibsFolder
+	gib.Parent = looseGibsFolder
 
-	table.insert(activeGibs, gib)
-	if #activeGibs > GibConfig.MaxGibs then
-		local oldestGib = table.remove(activeGibs, 1) :: PVInstance
+	table.insert(looseGibs, gib)
+	if #looseGibs > GibConfig.MaxGibs then
+		local oldestGib = table.remove(looseGibs, 1) :: PVInstance
 		oldestGib:Destroy()
 	end
 	Debris:AddItem(gib, GibConfig.Lifetime)
 end
 
-local function spawnGib(template: PVInstance, position: Vector3, velocity: Vector3)
-	local gib = template:Clone()
-	gib:PivotTo(CFrame.new(position) * CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6))
-	local parts = getParts(gib)
-	weldTogether(parts)
-	for _, part in parts do
+-- Leaves a stump on the torso where a limb was. The pack is R6, so only R6 limbs get one.
+function Gibs.AddStump(limbName: string, limbPart: BasePart, torso: BasePart)
+	local template = getRandom(getTemplates({ "Limbs" }, limbName .. "Burst"))
+	if template then
+		fit(template, limbPart, torso, limbPart.Size.Y / 2, ALIGNMENT_PART_NAME)
+	end
+end
+
+-- Swaps a head for a torn up one. Hair and hats stay on it.
+function Gibs.RuinHead(head: BasePart)
+	local template = getRandom(getTemplates({ "Head" }))
+	if template then
+		fit(template, head, head, head.Size.Y, HEAD_SKIN_NAME)
+		hide(head)
+	end
+end
+
+-- Swaps an R6 torso for one that is torn open.
+function Gibs.BurstTorso(torso: BasePart)
+	local template = getRandom(getTemplates({ "Torso" }))
+	if template then
+		fit(template, torso, torso, torso.Size.Y / 2, ALIGNMENT_PART_NAME)
+		hide(torso)
+	end
+end
+
+local function launchChunk(template: PVInstance, position: Vector3, velocity: Vector3)
+	local chunk = template:Clone()
+	chunk:PivotTo(CFrame.new(position) * CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6))
+	local parts = getParts(chunk)
+	for index, part in parts do
 		part.Anchored = false
-		part.CanCollide = true
+		part.CanCollide = index == 1
+		if index > 1 then
+			weld(parts[1], part)
+		end
 	end
-	Gibs.Add(gib)
-	parts[1].AssemblyLinearVelocity = velocity
+	Gibs.Add(chunk)
+	if parts[1] then
+		parts[1].AssemblyLinearVelocity = velocity
+	end
 end
 
--- Takes the pack out of Workspace so it is not lying around in the map.
-function Gibs.Load()
-	getTemplates()
-end
-
-function Gibs.Scatter(position: Vector3, direction: Vector3)
-	local gibTemplates = getTemplates()
-	if #gibTemplates == 0 then
-		return
+function Gibs.Scatter(position: Vector3, direction: Vector3, isHead: boolean)
+	local templates = getTemplates({ "GFX" })
+	if isHead then
+		templates = getTemplates({ "GFX", "Head" })
 	end
-	for _ = 1, GibConfig.GibsPerLimb do
+	for _ = 1, GibConfig.ChunksPerLimb do
+		local template = getRandom(templates)
+		if not template then
+			return
+		end
 		local spread = Vector3.new(math.random() - 0.5, math.random(), math.random() - 0.5)
-		spawnGib(
-			gibTemplates[math.random(#gibTemplates)],
-			position + spread,
-			(direction + spread) * GibConfig.LaunchSpeed
-		)
+		launchChunk(template, position + spread, (direction + spread) * GibConfig.LaunchSpeed)
 	end
 end
 

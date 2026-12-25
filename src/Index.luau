@@ -45,6 +45,7 @@ export type Common = {
 	DummyConfig: typeof(require(script.Parent.Common.Config.DummyConfig)),
 	GibConfig: typeof(require(script.Parent.Common.Config.GibConfig)),
 	GoreConfig: typeof(require(script.Parent.Common.Config.GoreConfig)),
+	MonsterAnimationConfig: typeof(require(script.Parent.Common.Config.MonsterAnimationConfig)),
 	MonsterConfig: typeof(require(script.Parent.Common.Config.MonsterConfig)),
 	PreloadConfig: typeof(require(script.Parent.Common.Config.PreloadConfig)),
 	Tags: typeof(require(script.Parent.Common.Enums.Tags)),

@@ -1,4 +1,5 @@
 local PhysicsService = game:GetService("PhysicsService")
+local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local Framework = require(script:FindFirstAncestor("MainModule"))
@@ -9,7 +10,6 @@ local Tags = Framework.Common.Tags
 
 local MONSTER_ATTRIBUTE = "IsMonster"
 local MODEL_ATTRIBUTE = "IsMonsterModel"
-local DEFAULT_GROUP = "Default"
 local MONSTER_GROUP = "Monster"
 local HELD_GROUP = "MonsterHeld"
 local DRAGGED_GROUP = "MonsterDragged"
@@ -51,6 +51,9 @@ local ACTIONS: { [string]: (body: Types.MonsterBody, value: any) -> () } = {
 	Rush = function(body)
 		body:Rush()
 	end,
+	Crouch = function(body)
+		body:SetCrouching(not body.IsCrouching)
+	end,
 }
 
 local function setCollisionGroup(character: Model, groupName: string)
@@ -61,8 +64,39 @@ local function setCollisionGroup(character: Model, groupName: string)
 	end
 end
 
-local function swapToMonsterModel(player: Player, character: Model, template: Instance)
-	local model = template:Clone() :: Model
+-- The animations are R6, so an avatar of any other kind is rebuilt as one.
+local function createMonsterModel(humanoid: Humanoid): Model
+	local template = Framework.ServerAssets:FindFirstChild(MonsterConfig.ModelName)
+	if template then
+		return template:Clone() :: Model
+	end
+	local model = (Players :: any):CreateHumanoidModelFromDescriptionAsync(
+		humanoid:GetAppliedDescription(),
+		Enum.HumanoidRigType.R6
+	) :: Model
+	model:ScaleTo(MonsterConfig.Scale)
+	return model
+end
+
+local function swapToMonsterModel(player: Player, character: Model)
+	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid
+	local wasCreated, result = pcall(createMonsterModel, humanoid)
+	if not wasCreated then
+		warn(`Could not make {player.Name}'s monster body: {result}`)
+		return
+	end
+	-- Building it takes a moment, and the player may have died, left or been turned back since.
+	local model = result :: Model
+	if player.Character ~= character or humanoid.Health <= 0 or not MonsterService:IsMonster(player) then
+		model:Destroy()
+		return
+	end
+
+	-- Roblox's own animations would play over the monster's.
+	local defaultAnimate = model:FindFirstChild("Animate")
+	if defaultAnimate then
+		defaultAnimate:Destroy()
+	end
 	model.Name = player.Name
 	model:SetAttribute(MODEL_ATTRIBUTE, true)
 	model:PivotTo(character:GetPivot())
@@ -72,19 +106,14 @@ local function swapToMonsterModel(player: Player, character: Model, template: In
 end
 
 local function becomeMonster(player: Player, character: Model)
-	local template = Framework.ServerAssets:FindFirstChild(MonsterConfig.ModelName)
-	if template and not character:GetAttribute(MODEL_ATTRIBUTE) then
+	if not character:GetAttribute(MODEL_ATTRIBUTE) then
 		-- The new character comes back through onCharacterAdded.
-		swapToMonsterModel(player, character, template)
+		swapToMonsterModel(player, character)
 		return
 	end
-	if not template then
-		character:ScaleTo(MonsterConfig.Scale)
-	end
-	character:RemoveTag(Tags.Victim)
-	character:AddTag(Tags.Monster)
 	setCollisionGroup(character, MONSTER_GROUP)
 	bodies[player] = Framework.Modules.MonsterBody.new(character, player)
+	character:AddTag(Tags.Monster)
 end
 
 local function removeBody(player: Player, character: Model)
@@ -93,18 +122,6 @@ local function removeBody(player: Player, character: Model)
 		bodies[player] = nil
 		body:Destroy()
 	end
-end
-
-local function stopBeingMonster(player: Player, character: Model)
-	removeBody(player, character)
-	if character:GetAttribute(MODEL_ATTRIBUTE) then
-		(player :: any):LoadCharacterAsync()
-		return
-	end
-	character:ScaleTo(1)
-	character:RemoveTag(Tags.Monster)
-	character:AddTag(Tags.Victim)
-	setCollisionGroup(character, DEFAULT_GROUP)
 end
 
 local function onCharacterAdded(character: Model, player: Player, trove: Types.Trove)
@@ -150,7 +167,10 @@ function MonsterService:SetMonster(player: Player, isMonster: boolean)
 	if isMonster then
 		becomeMonster(player, character)
 	else
-		stopBeingMonster(player, character)
+		removeBody(player, character)
+		if character:GetAttribute(MODEL_ATTRIBUTE) then
+			(player :: any):LoadCharacterAsync()
+		end
 	end
 end
 
