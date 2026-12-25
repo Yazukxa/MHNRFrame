@@ -344,18 +344,25 @@ function MonsterBody.WatchImpact(self, character: Model)
 end
 
 function MonsterBody.Throw(self, direction: Vector3): boolean
-	if not self:CanAct() then
+	local held = self.Held
+	if not held or not self:TryUse("Throw", MonsterConfig.ThrowReleaseTime) then
 		return false
 	end
+	self.Performed:Fire("Throw")
+	self.Trove:Add(task.delay(MonsterConfig.ThrowReleaseTime, function()
+		-- They may have been let go, or have a kill under way, by now.
+		if self.Held and self.Held.Character == held.Character and self:CanAct() then
+			self:LetFly(direction)
+		end
+	end))
+	return true
+end
+
+function MonsterBody.LetFly(self, direction: Vector3)
 	local character = self:Detach()
-	if not character then
-		return false
-	end
 	local velocity = direction.Unit * MonsterConfig.ThrowSpeed + Vector3.new(0, MonsterConfig.ThrowLift, 0)
 	Framework.Modules.Ragdoll.Launch(character, velocity, MonsterConfig.ThrowStunDuration)
-	self.Performed:Fire("Throw")
 	self:WatchImpact(character)
-	return true
 end
 
 function MonsterBody.Damage(self, character: Model, amount: number)

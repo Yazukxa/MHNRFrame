@@ -30,6 +30,7 @@ return {
 	SpikeBleedRate = 4, -- health a second
 	SpikeBleedDuration = 10,
 
+	ThrowReleaseTime = 0.9, -- when the Throw animation lets go
 	ThrowSpeed = 95,
 	ThrowLift = 25,
 	ThrowStunDuration = 2.5,
