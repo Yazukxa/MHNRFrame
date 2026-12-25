@@ -4,6 +4,7 @@ local Workspace = game:GetService("Workspace")
 
 local Framework = require(script:FindFirstAncestor("MainModule"))
 
+local RagdollConfig = Framework.Common.RagdollConfig
 local SoundConfig = Framework.Common.SoundConfig
 local Tags = Framework.Common.Tags
 
@@ -187,7 +188,8 @@ local function checkForFall(victim: Victim)
 	if
 		torso
 		and speedLoss >= SoundConfig.BodyFallMinSpeedLoss
-		and character:GetAttribute("IsRagdolled")
+		-- A hard landing is what knocks them over, so it comes before they go limp.
+		and (character:GetAttribute("IsRagdolled") or speedLoss >= RagdollConfig.FallSpeed / 2)
 		and not character:GetAttribute("HeldMode")
 		and os.clock() - victim.LastFallAt > BODY_FALL_COOLDOWN
 	then

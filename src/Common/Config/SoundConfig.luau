@@ -27,17 +27,22 @@ return {
 		TearInHalf = { "MonsterRoar", "BoneStrain" },
 		Dismantle = { "MonsterRoar" },
 		CheesePull = { "MonsterGrowl" },
+		GroundSlam = { "MonsterRoar" },
 	} :: { [string]: { string } },
 
 	-- When a move connects, on whoever it hits. A kill does this on every one of its hits, on top of
-	-- the sound of the wound. One that is not listed adds nothing.
+	-- the sound of the wound. A kill that is not listed uses Kill.
 	Hits = {
 		Attack = { "PunchHit" },
 		SpikeAttack = { "SpikeHit" },
 		Throw = { "Swing" },
 		ThrowImpact = { "BodySmash" },
+		Rush = { "BodySmash" },
 
+		Kill = { "BloodSpurt", "WetGuts" },
 		NeckSnap = { "BoneSnap" },
+		GroundSlam = { "BodySmash", "Stomp" },
+		Bite = { "BiteDown" },
 		ChestPunch = { "PunchHit" },
 		HeadStomp = { "Stomp" },
 		ChestStomp = { "Stomp" },
@@ -341,6 +346,7 @@ return {
 				{ Id = 9113464921, From = 0.2, To = 2, Volume = 2.92 },
 			},
 		},
+		BiteDown = { Also = { FleshTear = 0, BoneSnap = 0.03, WetGuts = 0.12 } },
 		LimbTorn = { Also = { FleshTear = 0, BoneSnap = 0.03, WetGuts = 0.25 } },
 		HeadTorn = { Also = { FleshTear = 0, BoneSnap = 0.02, HeadCrush = 0.06, WetGuts = 0.3 } },
 		HeadCrushed = { Also = { HeadCrush = 0, BoneSnap = 0.01, Splat = 0.04, WetGuts = 0.3 } },
