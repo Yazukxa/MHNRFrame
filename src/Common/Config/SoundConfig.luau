@@ -55,7 +55,6 @@ return {
 		CrushHead = { "HeadCrushed" },
 		Torso = { "TorsoBurst" },
 		Halve = { "TornInHalf" },
-		Stretch = { "FleshStretch" },
 	} :: { [string]: { string } },
 
 	-- Seconds between each one, for the sounds that keep coming.
@@ -349,9 +348,9 @@ return {
 		FleshStretch = {
 			Volume = 1,
 			Distance = 90,
-			Speed = NumberRange.new(1.12, 1.16), -- with this Rise, about 1.7 seconds
+			Speed = NumberRange.new(1.19, 1.23), -- with this Rise, about 1.6 seconds, as long as the stretch
 			Rise = 1.9,
-			Also = { Grab = 0, WetGuts = 0.1, BoneStrain = 0.3 },
+			Also = { Grab = 0, WetGuts = 0.1 },
 			Clips = {
 				{ Id = 9118744535, From = 0.5, To = 3.3, Volume = 1.66 },
 				{ Id = 9118744535, From = 3.55, To = 6.3, Volume = 1.66 },
