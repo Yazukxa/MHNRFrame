@@ -11,6 +11,9 @@ local MONSTER_ATTRIBUTE = "IsMonster"
 local MIMICKING_ATTRIBUTE = "IsMimicking"
 local MIMIC_PITCH_ATTRIBUTE = "MimicPitch"
 local HEAD_TIMEOUT = 5
+-- As far as AudioPitchShifter goes.
+local MIN_PITCH = 0.5
+local MAX_PITCH = 2
 -- A voice goes through these in order on its way from the microphone to the speaker's head.
 local NODE_CLASSES = {
 	"AudioPitchShifter",
@@ -49,22 +52,45 @@ local function wireUp(source: Instance, target: Instance, name: string)
 	wire.Parent = target
 end
 
+local function isEffectOn(voice: Voice, effect: { [string]: any }): boolean
+	if voice.MimicPitch and effect.IsOffInMimicry then
+		return false
+	end
+	if effect.IsAlwaysOn or voice.EffectsOn[effect.Name] then
+		return true
+	end
+	local hasAttribute = voice.Character ~= nil
+		and effect.Attribute ~= nil
+		and voice.Character:GetAttribute(effect.Attribute)
+	return if hasAttribute then true else false
+end
+
 local function getSettings(voice: Voice): { [string]: any }
-	local settings: { [string]: any } = {}
+	local activeEffects: { { [string]: any } } = {}
+	local replacedNames: { [string]: boolean } = {}
 	for _, effect in VoiceConfig.Effects :: { { [string]: any } } do
-		local hasAttribute = voice.Character ~= nil
-			and effect.Attribute ~= nil
-			and voice.Character:GetAttribute(effect.Attribute)
-		local isHidden = voice.MimicPitch ~= nil and effect.IsOffInMimicry
-		if (hasAttribute or voice.EffectsOn[effect.Name]) and not isHidden then
-			for key, value in effect do
-				settings[key] = value
+		if isEffectOn(voice, effect) then
+			table.insert(activeEffects, effect)
+			if effect.Replaces then
+				replacedNames[effect.Replaces] = true
 			end
 		end
 	end
-	if voice.MimicPitch then
-		settings.Pitch = if voice.MimicPitch ~= 1 then voice.MimicPitch else nil
-		settings.Delay = if VoiceConfig.Mimic.Delay > 0 then VoiceConfig.Mimic.Delay else nil
+
+	local settings: { [string]: any } = {}
+	local pitch = voice.MimicPitch or 1
+	for _, effect in activeEffects do
+		if replacedNames[effect.Name] then
+			continue
+		end
+		pitch *= effect.Pitch or 1
+		for key, value in effect do
+			settings[key] = value
+		end
+	end
+	settings.Pitch = if pitch ~= 1 then math.clamp(pitch, MIN_PITCH, MAX_PITCH) else nil
+	if voice.MimicPitch and VoiceConfig.Mimic.Delay > 0 then
+		settings.Delay = VoiceConfig.Mimic.Delay
 	end
 	return settings
 end

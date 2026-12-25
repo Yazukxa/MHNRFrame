@@ -4,29 +4,39 @@ return {
 	MidRange = NumberRange.new(500, 2000), -- in hertz; what LowGain, MidGain and HighGain split the voice at
 
 	-- The monster passing for a player. It talks, and this many seconds later it is heard from its body
-	-- without the monster effect. Roblox lets no game record or measure a voice, so the monster's player
+	-- sounding like a player instead. Roblox lets no game record or measure a voice, so the monster's player
 	-- sets the pitch by ear.
 	Mimic = {
 		Delay = 2, -- 0 to 5; 0 is live
 		HearsSelf = true, -- the monster's player hears it too, to match the pitch
-		StartPitch = 1,
+		StartPitch = 1, -- on top of the Player effect's
 		PitchStep = 0.05,
 		MinPitch = 0.7,
-		MaxPitch = 1.5,
+		MaxPitch = 1.4,
 	},
 
 	-- An effect is on while the speaker's character has its Attribute, or while VoiceService:SetEffect has it on.
-	-- Several can be on at once. Where two set the same thing, the one further down wins.
+	-- Several can be on at once. Their pitches multiply; where two set anything else, the one further down wins.
 	--
 	-- Pitch 0.5 to 2, Distortion 0 to 1, LowGain, MidGain and HighGain in decibels (-80 to 10),
 	-- TremoloDepth 0 to 1 and TremoloFrequency 0.1 to 20 (shaking), ReverbLevel in decibels (-80 to 20),
-	-- ReverbTime in seconds, Volume 0 to 10, Range in studs. IsOffInMimicry turns it off while mimicking.
+	-- ReverbTime in seconds, Volume 0 to 10, Range in studs. IsAlwaysOn
+	-- needs no attribute, Replaces turns that effect off while this one is on, and IsOffInMimicry turns it
+	-- off while mimicking.
 	Effects = {
+		{
+			Name = "Player", -- everyone but the monster: squeaky, like helium
+			IsAlwaysOn = true,
+			Pitch = 1.4,
+			LowGain = -10,
+			HighGain = 3,
+		},
 		{
 			Name = "Monster",
 			Attribute = "IsMonsterModel",
+			Replaces = "Player",
 			IsOffInMimicry = true,
-			Pitch = 0.68,
+			Pitch = 0.6,
 			Distortion = 0.35,
 			LowGain = 6,
 			ReverbLevel = -12,

@@ -633,6 +633,7 @@ Players' voices go through `VoiceService`, which changes them while something is
 
 | Effect | When | Sounds |
 | --- | --- | --- |
+| `Player` | always, except for the monster | squeaky, like helium |
 | `Monster` | they are the monster | deep, rough and carries further |
 | `Held` | the monster is carrying or dragging them | shaky |
 | `BleedingOut` | the character has the attribute `IsBleedingOut` | weak, and only heard close by |
@@ -651,7 +652,7 @@ It takes over from Roblox's default voice, so `VoiceChatService` needs `EnableDe
 
 ### Mimicry
 
-The monster can pass for a player. **X** turns it on and off: whatever the monster's player says is heard from the monster two seconds later, without the monster effect. They hear it too, and match it to someone by ear with **=** (higher) and **-** (lower). The pitch is kept for next time, and it ends when they stop being the monster.
+The monster can pass for a player. **X** turns it on and off: whatever the monster's player says is heard from the monster two seconds later with the same `Player` effect as everyone else, instead of the monster's. They hear it too, and match it to someone by ear with **=** (higher) and **-** (lower). The pitch is kept for next time, and it ends when they stop being the monster.
 
 This shifts the speaker's own voice; it does not copy anyone's. Roblox lets no game record a voice, or read its frequencies to match them automatically. `Mimic` in `VoiceConfig` has the delay (up to 5 seconds) and the pitch limits. The player has the attributes `IsMimicking` and `MimicPitch`, for UI.
 
