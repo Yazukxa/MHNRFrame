@@ -161,7 +161,10 @@ local function onRunningChanged(victim: Victim)
 			victim.IsPanting = false
 			return false
 		end
-		cry(victim, "RunBreath")
+		-- ExhaustedBreath takes over from here.
+		if not character:GetAttribute("IsExhausted") then
+			cry(victim, "RunBreath")
+		end
 		return true
 	end)
 end
