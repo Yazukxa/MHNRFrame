@@ -19,6 +19,14 @@ return {
 		Drag = { "Grab", "MonsterGrowl" },
 		Throw = { "MonsterLunge" },
 		Rip = { "MonsterGrowl" },
+		Skewer = { "MonsterLunge", "SpikeSwing" },
+		Eject = { "MonsterLunge", "SpikePull" },
+		Grapple = { "TendrilWhip" },
+		GrappleSurface = { "TendrilGrab" },
+		Slam = { "MonsterRoar" },
+		SlamLand = { "GroundBreak" },
+		Club = { "MonsterLunge", "Swing" },
+		Stunned = { "MonsterPain" },
 
 		Kill = { "MonsterLunge" },
 		HeadRip = { "MonsterLunge", "BoneStrain" },
@@ -30,6 +38,15 @@ return {
 		GroundSlam = { "MonsterRoar" },
 	} :: { [string]: { string } },
 
+	-- What the monster does not make while its silent mode is on. Hits, kills and roars still sound.
+	Silenced = {
+		MonsterFootstep = true,
+		MonsterJump = true,
+		MonsterLand = true,
+		MonsterBreath = true,
+		MonsterGrowl = true,
+	} :: { [string]: boolean },
+
 	-- When a move connects, on whoever it hits. A kill does this on every one of its hits, on top of
 	-- the sound of the wound. A kill that is not listed uses Kill.
 	Hits = {
@@ -38,6 +55,12 @@ return {
 		Throw = { "Swing" },
 		ThrowImpact = { "BodySmash" },
 		Rush = { "BodySmash" },
+		Skewer = { "SkeweredThrough" },
+		Pin = { "PinnedDown" },
+		PullFree = { "SpikePull" },
+		Grapple = { "TendrilGrab" },
+		Slam = { "BodySmash" },
+		Club = { "BodySmash", "PunchHit" },
 
 		Kill = { "WetBurst", "BloodSpurt", "WetGuts" },
 		NeckSnap = { "NeckBroken" },
@@ -69,6 +92,7 @@ return {
 		VictimChoke = NumberRange.new(2.5, 5),
 		ClothStruggle = NumberRange.new(0.5, 1.2),
 		KillScream = NumberRange.new(0.1, 0.3),
+		PinnedGroan = NumberRange.new(2, 4.5),
 		RunBreath = NumberRange.new(2, 4),
 		MuffledCry = NumberRange.new(1.5, 3.5),
 	},
@@ -373,6 +397,218 @@ return {
 				{ Id = 9113464921, From = 0.2, To = 2, Volume = 2.92 },
 			},
 		},
+		-- The monster's reach, spike and slam
+		MonsterPain = {
+			Volume = 1.2,
+			Distance = 220,
+			Speed = NumberRange.new(1.12, 1.25),
+			Gap = 1,
+			Clips = {
+				{ Id = 9113980512, From = 2.8, To = 5.2, Volume = 1.70 },
+				{ Id = 9113980507, From = 3.6, To = 5.6, Volume = 1.27 },
+				{ Id = 9113980507, From = 6, To = 8.2, Volume = 1.07 },
+			},
+		},
+		SkeweredThrough = {
+			Also = {
+				SpikeHit = 0,
+				FleshTear = { 0.03, 0.14 },
+				BoneCrunch = 0.05,
+				GutsSpill = 0.3,
+				BloodDribble = { 0.9, 1.7, 2.6 },
+			},
+		},
+		SpikePull = {
+			Also = {
+				FleshTear = { 0, 0.08 },
+				WetBurst = 0.04,
+				ArterySpray = 0.12,
+				GutsSpill = 0.25,
+			},
+		},
+		PinnedDown = {
+			Also = {
+				BodySmash = 0,
+				RockBreak = 0.01,
+				SpikeHit = 0.02,
+				BoneCrunch = 0.05,
+				BloodDribble = { 0.8, 1.6, 2.5 },
+			},
+		},
+		TendrilWhip = {
+			Volume = 1,
+			Distance = 100,
+			Speed = NumberRange.new(0.75, 0.88),
+			Also = { SpikeOut = 0 },
+			Clips = {
+				{ Id = 9126211237, From = 0.1, To = 0.7, Volume = 1.63 },
+				{ Id = 9120663217, From = 0.36, To = 0.8, Volume = 1.36 },
+				{ Id = 9120660402, From = 0.5, To = 1, Volume = 1.54 },
+			},
+		},
+		TendrilGrab = {
+			Also = {
+				Splat = 0,
+				Grab = 0.01,
+				TendrilReel = 0.08,
+			},
+		},
+		TendrilReel = {
+			Volume = 0.9,
+			Distance = 80,
+			Speed = NumberRange.new(0.75, 0.85),
+			Rise = 1.4,
+			Also = { WetGuts = 0.05 },
+			IsGore = true,
+			Clips = {
+				{ Id = 9125886201, From = 0.04, To = 1, Volume = 1.01 },
+				{ Id = 9118745995, From = 0.1, To = 1.7, Volume = 3.36 },
+			},
+		},
+		RockBreak = {
+			Volume = 1.1,
+			Distance = 160,
+			Speed = NumberRange.new(0.7, 0.85),
+			Clips = {
+				{ Id = 9118614718, From = 0.15, To = 2.4, Volume = 0.75 },
+				{ Id = 9118612945, From = 0.09, To = 2.2, Volume = 0.95 },
+			},
+		},
+		DeepBlast = {
+			Volume = 1.3,
+			Distance = 260,
+			Speed = NumberRange.new(0.55, 0.65),
+			Clips = {
+				{ Id = 9114362625, From = 0, To = 1.8, Volume = 3.28 },
+				{ Id = 9114362918, From = 0.04, To = 1.8, Volume = 2.78 },
+				{ Id = 9114362114, From = 0, To = 1.2, Volume = 2.90 },
+			},
+		},
+		GroundBreak = {
+			Also = {
+				DeepBlast = 0,
+				MonsterLand = 0,
+				RockBreak = 0.02,
+			},
+		},
+
+		-- Fighting back
+		ClimbOn = {
+			Also = {
+				BodyFall = 0,
+				Grab = 0.04,
+				ClothStruggle = { 0.15, 0.5 },
+			},
+		},
+		ShakeOff = {
+			Volume = 0.9,
+			Distance = 130,
+			Speed = NumberRange.new(0.95, 1.1),
+			Gap = 0.3,
+			Also = { ClothStruggle = 0.05 },
+			Clips = {
+				{ Id = 9114628818, From = 0.05, To = 1.1, Volume = 1.78 },
+				{ Id = 9114628818, From = 0.9, To = 2, Volume = 1.68 },
+				{ Id = 9114630281, From = 0.05, To = 1, Volume = 1.70 },
+				{ Id = 9114630281, From = 0.9, To = 2, Volume = 1.93 },
+			},
+		},
+		StruggleFree = {
+			Volume = 0.8,
+			Distance = 60,
+			Speed = NumberRange.new(0.9, 1.05),
+			Also = { ClothStruggle = { 0, 0.2 }, Swing = 0.15 },
+			Clips = {
+				{ Id = 9113834018, From = 0.02, To = 0.8, Volume = 2.42 },
+				{ Id = 9113835659, From = 0.05, To = 0.7, Volume = 4.28 },
+			},
+		},
+		WeaponHit = {
+			Volume = 1.2,
+			Distance = 110,
+			Speed = NumberRange.new(0.8, 0.95),
+			Also = { GoreBoom = 0, Splat = 0.02 },
+			Clips = {
+				{ Id = 9113500510, From = 0.01, To = 0.6, Volume = 2.04 },
+				{ Id = 9113500380, From = 0, To = 0.6, Volume = 2.12 },
+				{ Id = 9113500863, From = 0, To = 0.5, Volume = 1.93 },
+				{ Id = 9113500760, From = 0, To = 0.6, Volume = 2.16 },
+				{ Id = 9125380872, From = 0.59, To = 0.8, Volume = 1.45 },
+			},
+		},
+		WeaponBreak = {
+			Volume = 1,
+			Distance = 90,
+			Speed = NumberRange.new(0.85, 1),
+			Clips = {
+				{ Id = 9120801590, From = 0, To = 0.9, Volume = 0.81 },
+				{ Id = 9120965777, From = 0, To = 0.6, Volume = 1.00 },
+				{ Id = 9126242477, From = 0.18, To = 1, Volume = 1.32 },
+				{ Id = 9113581977, From = 0.24, To = 0.8, Volume = 1.30 },
+			},
+		},
+		FlareLight = {
+			Volume = 1,
+			Distance = 70,
+			Speed = NumberRange.new(1.1, 1.25),
+			Clips = {
+				{ Id = 9118882814, From = 0.27, To = 1.3, Volume = 3.56 },
+			},
+		},
+		-- About 12 seconds. It stops early if the part it plays from is destroyed.
+		FlareBurn = {
+			Also = {
+				FlareHiss = { 0, 6 },
+				FlareCrackle = { 0, 4, 8 },
+			},
+		},
+		FlareHiss = {
+			Volume = 0.35,
+			Distance = 60,
+			Speed = NumberRange.new(1.08, 1.1),
+			Clips = {
+				{ Id = 9120591870, From = 0.28, To = 6.9, Volume = 1.71 },
+			},
+		},
+		FlareCrackle = {
+			Volume = 0.7,
+			Distance = 60,
+			Speed = NumberRange.new(1.15, 1.25),
+			Clips = {
+				{ Id = 9114447275, From = 0.3, To = 5.2, Volume = 3.67 },
+			},
+		},
+		TrapSet = {
+			Volume = 0.8,
+			Distance = 45,
+			Speed = NumberRange.new(0.9, 1),
+			Also = { TrapClick = 1.4 },
+			Clips = {
+				{ Id = 9118046160, From = 0.14, To = 1.5, Volume = 1.48 },
+				{ Id = 9118047334, From = 0.08, To = 1.5, Volume = 1.99 },
+				{ Id = 9118048125, From = 0.06, To = 1.5, Volume = 2.02 },
+			},
+		},
+		TrapClick = {
+			Volume = 0.9,
+			Distance = 45,
+			Speed = NumberRange.new(0.8, 0.9),
+			Clips = {
+				{ Id = 9125921116, From = 0.22, To = 0.6, Volume = 1.45 },
+			},
+		},
+		TrapSnap = {
+			Volume = 1.3,
+			Distance = 130,
+			Speed = NumberRange.new(0.8, 0.92),
+			Also = { TrapClick = 0, BoneCrunch = 0.02, FleshTear = 0.03, BloodSpurt = 0.1 },
+			Clips = {
+				{ Id = 9116650995, From = 0, To = 0.7, Volume = 0.95 },
+				{ Id = 9126268045, From = 0, To = 0.7, Volume = 1.03 },
+				{ Id = 9116719662, From = 0.98, To = 1.8, Volume = 1.00 },
+			},
+		},
+
 		-- The layers that wounds are built from
 		GoreBoom = {
 			Volume = 1.2,
@@ -637,6 +873,18 @@ return {
 			Volume = 1.2,
 			Distance = 200,
 			Speed = NumberRange.new(0.95, 1.05),
+			Clips = {
+				{ Id = 9116454870, From = 0.18, To = 1.8, Volume = 1.50 },
+				{ Id = 9116454961, From = 0.57, To = 2.5, Volume = 2.29 },
+				{ Id = 9116455270, From = 0.85, To = 2.5, Volume = 1.24 },
+				{ Id = 9116455473, From = 0.56, To = 2.5, Volume = 3.33 },
+			},
+		},
+		VictimGroan = {
+			Volume = 0.5,
+			Distance = 60,
+			Speed = NumberRange.new(0.74, 0.82),
+			IsFading = true,
 			Clips = {
 				{ Id = 9116454870, From = 0.18, To = 1.8, Volume = 1.50 },
 				{ Id = 9116454961, From = 0.57, To = 2.5, Volume = 2.29 },

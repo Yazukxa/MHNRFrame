@@ -32,11 +32,17 @@ local function isOnGround(monster: Monster): boolean
 	return Workspace:Raycast(rootPart.Position, Vector3.new(0, -reach, 0), monster.RaycastParams) ~= nil
 end
 
+-- The sounds its body makes on its own, which silent mode stops.
+local function playBodySound(character: Model, cueName: string, part: BasePart, volumeScale: number?)
+	if not (character:GetAttribute("IsSilent") and SoundConfig.Silenced[cueName]) then
+		Framework.Controllers.SoundEffectController:Play(cueName, part, volumeScale)
+	end
+end
+
 local function update(monster: Monster, deltaTime: number)
 	if monster.Humanoid.Health <= 0 then
 		return
 	end
-	local SoundEffectController = Framework.Controllers.SoundEffectController
 	local character, rootPart = monster.Character, monster.RootPart
 	local velocity = rootPart.AssemblyLinearVelocity
 	local volumeScale = if character:GetAttribute("IsCrouching") then SoundConfig.CrouchVolume else 1
@@ -45,7 +51,7 @@ local function update(monster: Monster, deltaTime: number)
 		if not monster.LeftGroundAt then
 			monster.LeftGroundAt = os.clock()
 			if velocity.Y > MIN_JUMP_SPEED then
-				SoundEffectController:Play("MonsterJump", rootPart, volumeScale)
+				playBodySound(character, "MonsterJump", rootPart, volumeScale)
 			end
 		end
 		return
@@ -54,7 +60,7 @@ local function update(monster: Monster, deltaTime: number)
 	monster.LeftGroundAt = nil
 	if leftGroundAt and os.clock() - leftGroundAt > MIN_AIR_TIME then
 		monster.Distance = 0
-		SoundEffectController:Play("MonsterLand", rootPart, volumeScale)
+		playBodySound(character, "MonsterLand", rootPart, volumeScale)
 		return
 	end
 
@@ -62,7 +68,7 @@ local function update(monster: Monster, deltaTime: number)
 	local stride = if character:GetAttribute("IsRushing") then SoundConfig.RushStride else SoundConfig.WalkStride
 	if monster.Distance >= stride then
 		monster.Distance = 0
-		SoundEffectController:Play("MonsterFootstep", rootPart, volumeScale)
+		playBodySound(character, "MonsterFootstep", rootPart, volumeScale)
 	end
 end
 
@@ -99,7 +105,7 @@ local function watch(character: Instance)
 		if not monsters[character] or humanoid.Health <= 0 then
 			return false
 		end
-		SoundEffectController:Play("MonsterBreath", character:FindFirstChild("Head") or rootPart)
+		playBodySound(character, "MonsterBreath", character:FindFirstChild("Head") or rootPart)
 		return true
 	end)
 	Framework.Modules.DefaultSounds.Silence(character, REPLACED_SOUNDS)
