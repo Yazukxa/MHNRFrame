@@ -39,8 +39,8 @@ return {
 		ThrowImpact = { "BodySmash" },
 		Rush = { "BodySmash" },
 
-		Kill = { "BloodSpurt", "WetGuts" },
-		NeckSnap = { "BoneSnap" },
+		Kill = { "WetBurst", "BloodSpurt", "WetGuts" },
+		NeckSnap = { "NeckBroken" },
 		GroundSlam = { "BodySmash", "Stomp" },
 		Bite = { "BiteDown" },
 		ChestPunch = { "PunchHit" },
@@ -68,8 +68,24 @@ return {
 		BodyDrag = NumberRange.new(1.1, 1.5),
 		VictimChoke = NumberRange.new(2.5, 5),
 		ClothStruggle = NumberRange.new(0.5, 1.2),
+		KillScream = NumberRange.new(0.1, 0.3),
 		MuffledCry = NumberRange.new(1.5, 3.5),
 	},
+
+	-- What the sounds of flesh and bone go through together.
+	Gore = {
+		FullVolumeDistance = 14, -- studs
+		LowGain = 5, -- in decibels, for weight
+		MidGain = 0,
+		HighGain = 3, -- for wetness
+		Distortion = 0.12,
+		-- Evens out all the layers of a big wound, so they stay loud without breaking up.
+		Threshold = -14,
+		Ratio = 5,
+		MakeupGain = 4,
+	},
+	-- How far everything outdoors drops away under gore, and how many seconds it takes to come back.
+	Hush = { Threshold = -35, Ratio = 12, Release = 2.5 },
 
 	WalkStride = 6, -- studs between the monster's footsteps
 	RushStride = 9,
@@ -79,14 +95,17 @@ return {
 	MuffledHighGain = -50,
 	MuffledMidGain = -18,
 
-	-- Volume:   of the whole cue, from 0 to 1
+	-- Volume:   of the whole cue. 1 is normal, and 1.5 is about as loud as it can go cleanly
 	-- Distance: in studs, how far away it can be heard; without one it plays for the listener only
 	-- Speed:    picked at random each time, so repeats do not sound the same. Lower is deeper
 	-- Rise:     how many times faster and higher it has become by its end
+	-- IsFading: it dies away to nothing by its end
+	-- IsGore:   it gets the bass and grit in Gore, and hushes the outdoors
 	-- Gap:      the least time in seconds between two of them
 	-- Clips:    one is picked at random, never the same twice in a row. From and To cut out the part
 	--           that is used, and Volume makes them all equally loud
-	-- Also:     other cues that play with it, and how many seconds later each one starts
+	-- Also:     other cues that play with it, and how many seconds later each one starts. A list plays
+	--           it several times
 	Cues = {
 		-- The monster
 		MonsterFootstep = {
@@ -192,9 +211,10 @@ return {
 			},
 		},
 		PunchHit = {
-			Volume = 0.9,
+			Volume = 1.2,
 			Distance = 100,
-			Speed = NumberRange.new(0.85, 1),
+			Speed = NumberRange.new(0.78, 0.92),
+			Also = { GoreBoom = 0, BoneSnap = 0.01 },
 			Clips = {
 				{ Id = 9116483571, From = 0.05, To = 0.6, Volume = 0.95 },
 				{ Id = 9116484665, From = 0.06, To = 0.6, Volume = 1.02 },
@@ -216,10 +236,11 @@ return {
 			},
 		},
 		SpikeHit = {
-			Volume = 0.9,
+			Volume = 1.2,
 			Distance = 80,
 			Speed = NumberRange.new(0.92, 1.05),
-			Also = { BloodSpurt = 0.05, WetGuts = 0.15 },
+			Also = { WetBurst = 0.01, BloodSpurt = { 0.05, 0.35 }, WetGuts = 0.15 },
+			IsGore = true,
 			Clips = {
 				{ Id = 9116197520, From = 0, To = 0.5, Volume = 1.05 },
 				{ Id = 9116197517, From = 0.01, To = 0.5, Volume = 2.21 },
@@ -277,7 +298,7 @@ return {
 			Volume = 0.9,
 			Distance = 100,
 			Speed = NumberRange.new(0.8, 0.9),
-			Also = { MonsterLand = 0 },
+			Also = { MonsterLand = 0, GoreBoom = 0 },
 			Clips = {
 				{ Id = 9114523358, From = 0, To = 0.4, Volume = 3.00 },
 				{ Id = 9114523612, From = 0, To = 0.4, Volume = 1.72 },
@@ -287,9 +308,10 @@ return {
 		},
 		-- Gore
 		BoneSnap = {
-			Volume = 0.9,
+			Volume = 1.2,
 			Distance = 90,
 			Speed = NumberRange.new(0.9, 1.05),
+			IsGore = true,
 			Clips = {
 				{ Id = 9113542208, From = 0.1, To = 0.5, Volume = 0.96 },
 				{ Id = 9113542363, From = 0.09, To = 0.5, Volume = 1.10 },
@@ -300,9 +322,10 @@ return {
 			},
 		},
 		BoneStrain = {
-			Volume = 0.7,
+			Volume = 1.2,
 			Distance = 60,
 			Speed = NumberRange.new(0.9, 1),
+			Also = { WetGuts = 0.2 },
 			Clips = {
 				{ Id = 9119560493, From = 0.38, To = 1.6, Volume = 2.72 },
 				{ Id = 9119560180, From = 0.04, To = 1.3, Volume = 2.96 },
@@ -313,9 +336,10 @@ return {
 			},
 		},
 		FleshTear = {
-			Volume = 1,
+			Volume = 1.5,
 			Distance = 90,
-			Speed = NumberRange.new(0.88, 1),
+			Speed = NumberRange.new(0.78, 0.92),
+			IsGore = true,
 			Clips = {
 				{ Id = 9116485421, From = 1.72, To = 2.4, Volume = 0.96 },
 				{ Id = 9116485404, From = 1.28, To = 2.2, Volume = 0.62 },
@@ -323,9 +347,10 @@ return {
 			},
 		},
 		Splat = {
-			Volume = 0.9,
+			Volume = 1.2,
 			Distance = 80,
 			Speed = NumberRange.new(0.85, 1),
+			IsGore = true,
 			Clips = {
 				{ Id = 9120572784, From = 0.08, To = 0.7, Volume = 2.13 },
 				{ Id = 9120572970, From = 0.02, To = 0.5, Volume = 1.67 },
@@ -335,10 +360,11 @@ return {
 			},
 		},
 		WetGuts = {
-			Volume = 0.6,
-			Distance = 45,
+			Volume = 1,
+			Distance = 60,
 			Speed = NumberRange.new(0.85, 1),
 			Gap = 0.2,
+			IsGore = true,
 			Clips = {
 				{ Id = 9113607821, From = 0.55, To = 2.3, Volume = 1.19 },
 				{ Id = 9113607285, From = 0.5, To = 2.2, Volume = 1.28 },
@@ -346,11 +372,139 @@ return {
 				{ Id = 9113464921, From = 0.2, To = 2, Volume = 2.92 },
 			},
 		},
-		BiteDown = { Also = { FleshTear = 0, BoneSnap = 0.03, WetGuts = 0.12 } },
-		LimbTorn = { Also = { FleshTear = 0, BoneSnap = 0.03, WetGuts = 0.25 } },
-		HeadTorn = { Also = { FleshTear = 0, BoneSnap = 0.02, HeadCrush = 0.06, WetGuts = 0.3 } },
-		HeadCrushed = { Also = { HeadCrush = 0, BoneSnap = 0.01, Splat = 0.04, WetGuts = 0.3 } },
-		TorsoBurst = { Also = { Splat = 0, BoneSnap = 0.02, FleshTear = 0.03, WetGuts = 0.25 } },
+		-- The layers that wounds are built from
+		GoreBoom = {
+			Volume = 1.2,
+			Distance = 140,
+			Speed = NumberRange.new(0.7, 0.85),
+			IsGore = true,
+			Clips = {
+				{ Id = 9120769331, From = 0.2, To = 1.1, Volume = 0.66 },
+				{ Id = 9120769456, From = 0.85, To = 1.6, Volume = 0.70 },
+				{ Id = 9113535176, From = 0, To = 0.8, Volume = 1.45 },
+			},
+		},
+		WetBurst = {
+			Volume = 1.4,
+			Distance = 110,
+			Speed = NumberRange.new(0.75, 0.92),
+			IsGore = true,
+			Clips = {
+				{ Id = 9119228445, From = 0, To = 1.1, Volume = 0.83 },
+				{ Id = 9113469906, From = 0.05, To = 1.3, Volume = 0.96 },
+				{ Id = 9119229504, From = 0.3, To = 1, Volume = 0.55 },
+				{ Id = 9114741191, From = 0.25, To = 0.8, Volume = 0.95 },
+				{ Id = 9114741340, From = 0.56, To = 1.6, Volume = 0.96 },
+			},
+		},
+		BoneCrunch = {
+			Volume = 1.3,
+			Distance = 110,
+			Speed = NumberRange.new(0.8, 0.95),
+			IsGore = true,
+			Clips = {
+				{ Id = 9113542694, From = 0, To = 0.9, Volume = 1.55 },
+				{ Id = 9113538757, From = 0, To = 0.6, Volume = 1.76 },
+				{ Id = 9113540587, From = 0, To = 0.6, Volume = 2.58 },
+				{ Id = 9119560549, From = 0.4, To = 1.4, Volume = 2.86 },
+				{ Id = 9119559515, From = 0.4, To = 1.4, Volume = 3.04 },
+			},
+		},
+		GutsSpill = {
+			Volume = 1.1,
+			Distance = 70,
+			Speed = NumberRange.new(0.75, 0.92),
+			IsGore = true,
+			Clips = {
+				{ Id = 9120113238, From = 0.3, To = 2.4, Volume = 1.65 },
+				{ Id = 9120113238, From = 2.4, To = 4.6, Volume = 1.65 },
+				{ Id = 9114447920, From = 0, To = 1.2, Volume = 0.95 },
+				{ Id = 9114447793, From = 1.1, To = 3.4, Volume = 0.95 },
+				{ Id = 9119560549, From = 3, To = 5.6, Volume = 2.97 },
+			},
+		},
+		ArterySpray = {
+			Volume = 0.9,
+			Distance = 60,
+			Speed = NumberRange.new(0.8, 0.95),
+			IsGore = true,
+			Clips = {
+				{ Id = 9119991930, From = 0.2, To = 1.7, Volume = 1.00 },
+				{ Id = 9113464670, From = 1.58, To = 2.2, Volume = 0.63 },
+				{ Id = 9113464462, From = 0, To = 0.5, Volume = 1.24 },
+			},
+		},
+		BloodDribble = {
+			Volume = 0.7,
+			Distance = 40,
+			Speed = NumberRange.new(0.8, 1),
+			IsGore = true,
+			Clips = {
+				{ Id = 9120573803, From = 0.75, To = 1.25, Volume = 2.83 },
+				{ Id = 9120574159, From = 1.4, To = 2.1, Volume = 1.85 },
+				{ Id = 9120573800, From = 0.2, To = 0.6, Volume = 4.52 },
+				{ Id = 9120574509, From = 0.8, To = 1.4, Volume = 6.00 },
+			},
+		},
+		BiteDown = {
+			Also = {
+				FleshTear = 0,
+				BoneCrunch = 0.02,
+				WetBurst = 0.04,
+				BloodSpurt = { 0.12, 0.3 },
+				WetGuts = 0.15,
+			},
+		},
+		NeckBroken = { Also = { BoneSnap = 0, BoneCrunch = { 0.015, 0.14 }, GoreBoom = 0.01 } },
+		LimbTorn = {
+			Also = {
+				FleshTear = { 0, 0.06 },
+				BoneCrunch = 0.02,
+				GoreBoom = 0.03,
+				WetBurst = 0.05,
+				BloodSpurt = { 0.12, 0.45, 0.85, 1.3 },
+				GutsSpill = 0.3,
+				BloodDribble = { 1.2, 2, 2.9 },
+			},
+		},
+		HeadTorn = {
+			Also = {
+				FleshTear = { 0, 0.07 },
+				BoneCrunch = { 0.02, 0.12 },
+				GoreBoom = 0.03,
+				WetBurst = 0.05,
+				ArterySpray = 0.12,
+				GutsSpill = 0.35,
+				BloodSpurt = { 0.55, 0.9, 1.4 },
+				BloodDribble = { 1.5, 2.3, 3.2 },
+			},
+		},
+		HeadCrushed = {
+			Also = {
+				GoreBoom = 0,
+				HeadCrush = 0,
+				BoneCrunch = { 0.01, 0.09 },
+				WetBurst = 0.03,
+				Splat = 0.07,
+				GutsSpill = 0.25,
+				BloodSpurt = { 0.3, 0.8 },
+				GibSplat = { 0.5, 0.8 },
+				BloodDribble = { 1.3, 2.2 },
+			},
+		},
+		TorsoBurst = {
+			Also = {
+				GoreBoom = 0,
+				WetBurst = 0,
+				BoneCrunch = 0.02,
+				FleshTear = 0.04,
+				Splat = 0.08,
+				ArterySpray = 0.15,
+				GutsSpill = 0.2,
+				GibSplat = { 0.45, 0.7 },
+				BloodDribble = { 1.4, 2.1, 3 },
+			},
+		},
 		FleshStretch = {
 			Volume = 1,
 			Distance = 90,
@@ -362,11 +516,25 @@ return {
 				{ Id = 9118744535, From = 3.55, To = 6.3, Volume = 1.66 },
 			},
 		},
-		TornInHalf = { Also = { FleshTear = 0, BoneStrain = 0.02, Splat = 0.1, WetGuts = 0.35, GibSplat = 0.6 } },
+		TornInHalf = {
+			Also = {
+				FleshTear = { 0, 0.1 },
+				BoneCrunch = { 0.02, 0.16 },
+				GoreBoom = 0.05,
+				WetBurst = 0.08,
+				Splat = 0.14,
+				ArterySpray = 0.25,
+				GutsSpill = { 0.2, 1.4 },
+				BloodSpurt = { 0.5, 0.9, 1.4 },
+				GibSplat = { 0.6, 0.9, 1.2 },
+				BloodDribble = { 1.8, 2.6, 3.4 },
+			},
+		},
 		HeadCrush = {
-			Volume = 1,
+			Volume = 1.5,
 			Distance = 100,
-			Speed = NumberRange.new(0.85, 0.95),
+			Speed = NumberRange.new(0.75, 0.88),
+			IsGore = true,
 			Clips = {
 				{ Id = 9120572784, From = 0.08, To = 0.7, Volume = 2.13 },
 				{ Id = 9120572959, From = 0.06, To = 0.75, Volume = 1.98 },
@@ -374,10 +542,11 @@ return {
 			},
 		},
 		BloodSpurt = {
-			Volume = 0.5,
+			Volume = 0.8,
 			Distance = 50,
 			Speed = NumberRange.new(0.9, 1.1),
-			Gap = 0.15,
+			Gap = 0.08,
+			IsGore = true,
 			Clips = {
 				{ Id = 9113464577, From = 0.27, To = 1, Volume = 1.30 },
 				{ Id = 9113464670, From = 1.58, To = 2.2, Volume = 0.50 },
@@ -398,7 +567,7 @@ return {
 			},
 		},
 		GibSplat = {
-			Volume = 0.45,
+			Volume = 0.7,
 			Distance = 45,
 			Speed = NumberRange.new(0.9, 1.15),
 			Gap = 0.06,
@@ -422,10 +591,11 @@ return {
 			},
 		},
 		BodySmash = {
-			Volume = 1,
+			Volume = 1.3,
 			Distance = 130,
 			Speed = NumberRange.new(0.85, 0.95),
-			Also = { BoneSnap = 0.02 },
+			Also = { GoreBoom = 0, BoneCrunch = 0.02, WetBurst = 0.04 },
+			IsGore = true,
 			Clips = {
 				{ Id = 9113535176, From = 0, To = 0.7, Volume = 0.65 },
 				{ Id = 9113525391, From = 0.08, To = 0.7, Volume = 0.63 },
@@ -463,7 +633,7 @@ return {
 			},
 		},
 		VictimAgony = {
-			Volume = 0.9,
+			Volume = 1.2,
 			Distance = 200,
 			Speed = NumberRange.new(0.95, 1.05),
 			Clips = {
@@ -498,16 +668,17 @@ return {
 			},
 		},
 		VictimDie = {
-			Volume = 0.6,
-			Distance = 70,
-			Speed = NumberRange.new(0.9, 1),
+			Volume = 1.1,
+			Distance = 80,
+			Speed = NumberRange.new(0.85, 0.95),
 			Clips = {
-				{ Id = 9113799209, From = 0.03, To = 0.6, Volume = 1.22 },
-				{ Id = 9113799409, From = 0.17, To = 1.2, Volume = 3.41 },
-				{ Id = 9113798780, From = 0.02, To = 0.6, Volume = 0.89 },
-				{ Id = 9114030165, From = 0.06, To = 0.8, Volume = 0.32 },
+				{ Id = 9114554185, From = 0.2, To = 2.9, Volume = 0.83 },
+				{ Id = 9120005520, From = 1, To = 2, Volume = 0.97 },
+				{ Id = 9120005523, From = 0, To = 1.9, Volume = 2.11 },
+				{ Id = 9120005523, From = 2.1, To = 4.2, Volume = 2.11 },
 			},
 		},
+
 		VictimRelief = {
 			Volume = 0.5,
 			Distance = 40,
@@ -545,6 +716,31 @@ return {
 			Clips = {
 				{ Id = 9113266071, From = 0.03, To = 2.6, Volume = 3.54 },
 				{ Id = 9113266090, From = 0, To = 2.8, Volume = 4.59 },
+			},
+		},
+		PanicBreath = {
+			Volume = 0.8,
+			Speed = NumberRange.new(1, 1.12),
+			Clips = {
+				{ Id = 9125572110, From = 0.35, To = 3.2, Volume = 1.68 },
+				{ Id = 9125572989, From = 0.45, To = 2.5, Volume = 2.03 },
+				{ Id = 9125573009, From = 2.3, To = 4.2, Volume = 3.90 },
+			},
+		},
+		ShockHit = {
+			Volume = 1.3,
+			Speed = NumberRange.new(0.5, 0.55),
+			Clips = {
+				{ Id = 9120769331, From = 0.2, To = 1.6, Volume = 0.77 },
+				{ Id = 9120769456, From = 0.85, To = 2, Volume = 0.82 },
+			},
+		},
+		ShockRinging = {
+			Volume = 0.7,
+			Speed = NumberRange.new(0.74, 0.76),
+			IsFading = true,
+			Clips = {
+				{ Id = 9125803999, From = 0.15, To = 3.3, Volume = 0.68 },
 			},
 		},
 		Heartbeat = {

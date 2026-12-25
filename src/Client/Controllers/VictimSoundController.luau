@@ -235,9 +235,18 @@ local function watch(character: Instance)
 		onStretchingChanged(victim)
 	end)
 	character:GetAttributeChangedSignal("IsBeingKilled"):Connect(function()
-		if character:GetAttribute("IsBeingKilled") and isAlive(victim) then
-			cry(victim, "VictimAgony", true)
+		if not character:GetAttribute("IsBeingKilled") or not isAlive(victim) then
+			return
 		end
+		cry(victim, "VictimAgony", true)
+		-- They go on screaming until the hit that ends it.
+		Framework.Controllers.SoundEffectController:Repeat(SoundConfig.Intervals.KillScream, function()
+			if not character:GetAttribute("IsBeingKilled") or not isAlive(victim) then
+				return false
+			end
+			cry(victim, if math.random() < 0.5 then "VictimAgony" else "VictimScream")
+			return true
+		end)
 	end)
 	character.ChildRemoved:Connect(function(child: Instance)
 		if LIMB_NAMES[child.Name] and isAlive(victim) and character:IsDescendantOf(Workspace) then

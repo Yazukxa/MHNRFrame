@@ -13,6 +13,8 @@ local SoundConfig = Framework.Common.SoundConfig
 local SoundHandler = Framework.Shared.SoundHandler
 
 local GROUP_NAME = "SoundEffects"
+local GORE_GROUP_NAME = "Gore"
+local OUTDOOR_GROUP_NAME = "OutdoorAmbience"
 local GIBS_FOLDER_NAME = "LooseGibs"
 local FULL_VOLUME_DISTANCE = 8
 local DRIP_AMOUNT = 0.25 -- blood up to this much drips, and a full burst spurts
@@ -39,7 +41,7 @@ local function createSound(cueName: string, cue: Types.SoundCue, clip: Types.Sou
 	sound.PlaybackRegion = NumberRange.new(clip.From, clip.To)
 	sound.Volume = clip.Volume * (cue.Volume or 1)
 	sound.RollOffMode = Enum.RollOffMode.InverseTapered
-	sound.RollOffMinDistance = FULL_VOLUME_DISTANCE
+	sound.RollOffMinDistance = if cue.IsGore then SoundConfig.Gore.FullVolumeDistance else FULL_VOLUME_DISTANCE
 	sound.RollOffMaxDistance = cue.Distance or math.huge
 	return sound
 end
@@ -103,8 +105,10 @@ function SoundEffectController:Play(cueName: string, parent: BasePart?, volumeSc
 	end
 	lastPlayedAt[cueName] = now
 
-	for otherCueName, delay in cue.Also or {} do
-		task.delay(delay, self.Play, self, otherCueName, parent, volumeScale)
+	for otherCueName, delays in cue.Also or {} do
+		for _, delay in if typeof(delays) == "table" then delays else { delays } do
+			task.delay(delay, self.Play, self, otherCueName, parent, volumeScale)
+		end
 	end
 	local sound = pickSound(cueName)
 	if not sound then
@@ -123,6 +127,9 @@ function SoundEffectController:Play(cueName: string, parent: BasePart?, volumeSc
 			TweenService:Create(playingSound, TweenInfo.new(duration, Enum.EasingStyle.Linear), {
 				PlaybackSpeed = speed * rise,
 			}):Play()
+		end
+		if cue.IsFading then
+			TweenService:Create(playingSound, TweenInfo.new(duration, Enum.EasingStyle.Quad), { Volume = 0 }):Play()
 		end
 		Debris:AddItem(playingSound, duration + CLEAN_UP_DELAY)
 	end
@@ -193,13 +200,68 @@ local function beatHeart(character: Model)
 	end
 end
 
+local function createGoreGroup(parent: SoundGroup): SoundGroup
+	local settings = SoundConfig.Gore
+	local group = Instance.new("SoundGroup")
+	group.Name = GORE_GROUP_NAME
+	group.Volume = 1
+
+	local equalizer = Instance.new("EqualizerSoundEffect")
+	equalizer.LowGain = settings.LowGain
+	equalizer.MidGain = settings.MidGain
+	equalizer.HighGain = settings.HighGain
+	equalizer.Priority = 3
+	equalizer.Parent = group
+
+	local distortion = Instance.new("DistortionSoundEffect")
+	distortion.Level = settings.Distortion
+	distortion.Priority = 2
+	distortion.Parent = group
+
+	local compressor = Instance.new("CompressorSoundEffect")
+	compressor.Threshold = settings.Threshold
+	compressor.Ratio = settings.Ratio
+	compressor.GainMakeup = settings.MakeupGain
+	compressor.Attack = 0.005
+	compressor.Release = 0.15
+	compressor.Priority = 1
+	compressor.Parent = group
+
+	group.Parent = parent
+	return group
+end
+
+-- Gore pushes the outdoors down, so a kill is followed by near silence.
+local function hushOutdoors(goreGroup: SoundGroup)
+	local function hush(child: Instance)
+		if child.Name ~= OUTDOOR_GROUP_NAME or not child:IsA("SoundGroup") then
+			return
+		end
+		local compressor = Instance.new("CompressorSoundEffect")
+		compressor.Name = "GoreHush"
+		compressor.SideChain = goreGroup
+		compressor.Threshold = SoundConfig.Hush.Threshold
+		compressor.Ratio = SoundConfig.Hush.Ratio
+		compressor.Attack = 0.01
+		compressor.Release = SoundConfig.Hush.Release
+		compressor.GainMakeup = 0
+		compressor.Parent = child
+	end
+	SoundService.ChildAdded:Connect(hush)
+	for _, child in SoundService:GetChildren() do
+		hush(child)
+	end
+end
+
 function SoundEffectController:Init()
 	local group = Instance.new("SoundGroup")
 	group.Name = GROUP_NAME
 	group.Volume = SoundConfig.Volume
 	group.Parent = SoundService
+	local goreGroup = createGoreGroup(group)
+	hushOutdoors(goreGroup)
 	for cueName, cue in SoundConfig.Cues do
-		loadCue(cueName, cue, group)
+		loadCue(cueName, cue, if cue.IsGore then goreGroup else group)
 	end
 end
 

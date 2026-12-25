@@ -74,7 +74,9 @@ export type SoundCue = {
 	Rise: number?,
 	Gap: number?,
 	Clips: { SoundClip }?,
-	Also: { [string]: number }?,
+	IsFading: boolean?,
+	IsGore: boolean?,
+	Also: { [string]: any }?, -- cue name to a delay, or a list of them
 }
 
 export type SoundEffectService = {
