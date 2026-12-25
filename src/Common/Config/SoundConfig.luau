@@ -613,6 +613,112 @@ return {
 			},
 		},
 
+		-- Doors and furniture
+		DoorOpen = {
+			Volume = 0.8,
+			Distance = 70,
+			Speed = NumberRange.new(0.82, 0.95),
+			Also = { DoorLatch = 0 },
+			Clips = {
+				{ Id = 9120839010, From = 0.1, To = 1.95, Volume = 9.00 },
+				{ Id = 9120839174, From = 0.05, To = 1.2, Volume = 9.00 },
+				{ Id = 9120839364, From = 0.12, To = 1.8, Volume = 9.00 },
+				{ Id = 9120839599, From = 0.76, To = 2.1, Volume = 9.00 },
+			},
+		},
+		DoorClose = {
+			Volume = 0.8,
+			Distance = 80,
+			Speed = NumberRange.new(0.85, 0.95),
+			Also = { DoorLatch = 0.05 },
+			Clips = {
+				{ Id = 9114135971, From = 0.19, To = 0.7, Volume = 1.75 },
+				{ Id = 9114153270, From = 0.34, To = 0.9, Volume = 2.26 },
+			},
+		},
+		DoorLatch = {
+			Volume = 0.5,
+			Distance = 45,
+			Speed = NumberRange.new(0.9, 1),
+			Clips = {
+				{ Id = 9114142431, From = 0, To = 0.3, Volume = 9.00 },
+				{ Id = 9114142417, From = 0, To = 0.3, Volume = 9.00 },
+			},
+		},
+		DoorRattle = {
+			Volume = 0.8,
+			Distance = 70,
+			Speed = NumberRange.new(0.9, 1.05),
+			Clips = {
+				{ Id = 9114138011, From = 0.23, To = 1.1, Volume = 4.52 },
+				{ Id = 9114138202, From = 0.25, To = 0.9, Volume = 1.13 },
+				{ Id = 9114138854, From = 0.1, To = 0.9, Volume = 6.00 },
+				{ Id = 9114138574, From = 0.32, To = 1.4, Volume = 3.85 },
+				{ Id = 9114138479, From = 0.3, To = 1.1, Volume = 5.79 },
+			},
+		},
+		DoorPound = {
+			Volume = 1.3,
+			Distance = 150,
+			Speed = NumberRange.new(0.7, 0.82),
+			Also = { FurnitureJolt = 0.03 },
+			Clips = {
+				{ Id = 9114129572, From = 0.08, To = 0.8, Volume = 2.10 },
+				{ Id = 9114129182, From = 0.04, To = 0.7, Volume = 1.84 },
+				{ Id = 9114129185, From = 0.06, To = 0.7, Volume = 2.06 },
+				{ Id = 9114129370, From = 0.09, To = 0.7, Volume = 1.81 },
+			},
+		},
+		DoorSmash = {
+			Volume = 1.3,
+			Distance = 180,
+			Speed = NumberRange.new(0.75, 0.88),
+			Also = { DoorPound = 0, DoorSplinter = 0.06 },
+			Clips = {
+				{ Id = 9120961670, From = 0.75, To = 1.6, Volume = 1.13 },
+				{ Id = 9120961746, From = 0.59, To = 1.2, Volume = 1.15 },
+				{ Id = 9126242455, From = 0.28, To = 1, Volume = 1.62 },
+				{ Id = 9126242263, From = 0.88, To = 1.4, Volume = 1.86 },
+			},
+		},
+		DoorSplinter = {
+			Volume = 1,
+			Distance = 120,
+			Speed = NumberRange.new(0.85, 1),
+			Clips = {
+				{ Id = 9120805690, From = 0.03, To = 0.7, Volume = 3.15 },
+				{ Id = 9120805470, From = 0.17, To = 0.7, Volume = 2.04 },
+				{ Id = 9120804807, From = 0, To = 1, Volume = 2.65 },
+				{ Id = 9120804993, From = 0.1, To = 1.5, Volume = 2.01 },
+				{ Id = 9120805175, From = 0.07, To = 1, Volume = 2.17 },
+			},
+		},
+		FurnitureDrag = {
+			Volume = 0.8,
+			Distance = 90,
+			Speed = NumberRange.new(0.68, 0.76),
+			Clips = {
+				{ Id = 9119199705, From = 0.12, To = 0.8, Volume = 2.62 },
+				{ Id = 9119199370, From = 0.17, To = 0.9, Volume = 2.19 },
+				{ Id = 9119199344, From = 0.15, To = 0.85, Volume = 2.70 },
+				{ Id = 9119199727, From = 0.11, To = 0.85, Volume = 3.65 },
+				{ Id = 9119199952, From = 0.1, To = 1, Volume = 3.03 },
+				{ Id = 9119198713, From = 0.16, To = 0.85, Volume = 4.22 },
+			},
+		},
+		FurnitureJolt = {
+			Volume = 0.8,
+			Distance = 90,
+			Speed = NumberRange.new(0.75, 0.9),
+			Clips = {
+				{ Id = 9125567401, From = 0.03, To = 0.6, Volume = 1.38 },
+				{ Id = 9125567482, From = 0, To = 0.6, Volume = 2.69 },
+				{ Id = 9125567277, From = 0.02, To = 0.7, Volume = 2.64 },
+				{ Id = 9125567505, From = 0.02, To = 0.6, Volume = 1.37 },
+				{ Id = 9125567327, From = 0, To = 0.6, Volume = 1.50 },
+			},
+		},
+
 		-- The layers that wounds are built from
 		GoreBoom = {
 			Volume = 1.2,
