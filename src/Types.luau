@@ -164,6 +164,17 @@ export type GoreService = {
 	DismemberRandom: (self: GoreService, character: Model, count: number, protectedPart: BasePart?) -> number,
 }
 
+export type VoiceService = {
+	SetEffect: (self: VoiceService, player: Player, effectName: string, isOn: boolean) -> (),
+	HasEffect: (self: VoiceService, effectName: string) -> boolean,
+	SetHearsSelf: (self: VoiceService, player: Player, hearsSelf: boolean) -> (),
+}
+
+export type MuffleService = {
+	Muffle: (self: MuffleService, player: Player) -> boolean,
+	Stop: (self: MuffleService, player: Player) -> boolean,
+}
+
 export type DummyService = {
 	Spawn: (self: DummyService, groundCFrame: CFrame) -> Model?,
 	Clear: (self: DummyService) -> number,

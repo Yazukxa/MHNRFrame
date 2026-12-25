@@ -5,7 +5,9 @@ export type Services = {
 	DummyService: Types.DummyService,
 	GoreService: Types.GoreService,
 	MonsterService: Types.MonsterService,
+	MuffleService: Types.MuffleService,
 	VFXService: Types.VFXService,
+	VoiceService: Types.VoiceService,
 	[string]: any,
 }
 
@@ -47,8 +49,10 @@ export type Common = {
 	GoreConfig: typeof(require(script.Parent.Common.Config.GoreConfig)),
 	MonsterAnimationConfig: typeof(require(script.Parent.Common.Config.MonsterAnimationConfig)),
 	MonsterConfig: typeof(require(script.Parent.Common.Config.MonsterConfig)),
+	MuffleConfig: typeof(require(script.Parent.Common.Config.MuffleConfig)),
 	PreloadConfig: typeof(require(script.Parent.Common.Config.PreloadConfig)),
 	Tags: typeof(require(script.Parent.Common.Enums.Tags)),
+	VoiceConfig: typeof(require(script.Parent.Common.Config.VoiceConfig)),
 	PlayerDataTemplate: Types.PlayerData,
 	[string]: any,
 }
@@ -70,6 +74,11 @@ export type Server = {
 	MonsterService: {
 		ActionRequested: Types.ClientRemoteSignal<string, Vector3?>,
 		ActionPerformed: Types.ClientRemoteSignal<string>,
+	},
+	MuffleService: {
+		HoldRequested: Types.ClientRemoteSignal<boolean>,
+		Struggled: Types.ClientRemoteSignal<>,
+		AnimationChanged: Types.ClientRemoteSignal<Model?, string, boolean>,
 	},
 	VFXService: {
 		Played: Types.ClientRemoteSignal<string, Types.VFXTarget, Types.VFXOptions?>,
