@@ -71,6 +71,7 @@ export type SoundCue = {
 	Volume: number?,
 	Distance: number?,
 	Speed: NumberRange?,
+	Rise: number?,
 	Gap: number?,
 	Clips: { SoundClip }?,
 	Also: { [string]: number }?,
