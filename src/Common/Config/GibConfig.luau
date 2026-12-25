@@ -6,6 +6,7 @@ return {
 	--   GFX    small loose chunks, with a Head folder of chunks for heads
 	-- Limbs and Torso models each have a Middle part the size of the R6 body part they line up with.
 	PackName = "Gibs",
+	HalvedTorsoName = "TorsoBurstLower2", -- the one with its lower half gone, kept for that
 	ChunksPerLimb = 3,
 	LaunchSpeed = 30,
 	Lifetime = 30,

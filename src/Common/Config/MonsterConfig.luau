@@ -18,6 +18,17 @@ return {
 
 	AttackDamage = 35,
 	AttackCooldown = 0.9,
+	KnockbackSpeed = 40,
+	KnockbackDuration = 1.2,
+
+	SpikeModelName = "HandSpike", -- a part in Server/Assets, pointing down; without one a plain spike is made
+	SpikeLength = 3,
+	SpikeGrowDuration = 0.25,
+	SpikeCooldown = 0.6,
+	SpikeDamage = 50,
+	SpikeReach = 12,
+	SpikeBleedRate = 4, -- health a second
+	SpikeBleedDuration = 10,
 
 	ThrowSpeed = 95,
 	ThrowLift = 25,

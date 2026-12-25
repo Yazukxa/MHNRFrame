@@ -111,7 +111,7 @@ local function fit(template: PVInstance, bodyPart: BasePart, attachTo: BasePart,
 		end
 	end
 	weld(attachTo, alignmentPart)
-	gib.Parent = attachTo.Parent
+	gib.Parent = attachTo
 	bleed(gib)
 end
 
@@ -157,15 +157,21 @@ end
 -- Swaps a head for a torn up one. Hair and hats stay on it.
 function Gibs.RuinHead(head: BasePart)
 	local template = getRandom(getTemplates({ "Head" }))
-	if template then
+	if template and head.Transparency < 1 then
 		fit(template, head, head, head.Size.Y, HEAD_SKIN_NAME)
 		hide(head)
 	end
 end
 
--- Swaps an R6 torso for one that is torn open.
-function Gibs.BurstTorso(torso: BasePart)
-	local template = getRandom(getTemplates({ "Torso" }))
+-- Swaps an R6 torso for one that is torn open, or that has lost its lower half.
+function Gibs.BurstTorso(torso: BasePart, isHalved: boolean)
+	local templates: { PVInstance } = {}
+	for _, template in getTemplates({ "Torso" }) do
+		if (template.Name == GibConfig.HalvedTorsoName) == isHalved then
+			table.insert(templates, template)
+		end
+	end
+	local template = getRandom(templates)
 	if template then
 		fit(template, torso, torso, torso.Size.Y / 2, ALIGNMENT_PART_NAME)
 		hide(torso)

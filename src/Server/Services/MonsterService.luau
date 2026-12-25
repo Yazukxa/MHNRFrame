@@ -30,30 +30,36 @@ local function getDirection(body: Types.MonsterBody, value: any): Vector3
 	return body.RootPart.CFrame.LookVector
 end
 
-local ACTIONS: { [string]: (body: Types.MonsterBody, value: any) -> boolean } = {
+local ACTIONS: { [string]: (body: Types.MonsterBody, value: any) -> () } = {
 	Carry = function(body)
-		return body:Grab("Carry")
+		body:Grab("Carry")
 	end,
 	Drag = function(body)
-		return body:Grab("Drag")
+		body:Grab("Drag")
 	end,
 	Release = function(body)
-		return body:Release()
+		body:Release()
 	end,
 	Throw = function(body, value)
-		return body:Throw(getDirection(body, value))
+		body:Throw(getDirection(body, value))
 	end,
 	Rip = function(body)
-		return body:Rip()
+		body:Rip()
 	end,
 	Attack = function(body)
-		return body:Attack()
+		body:Attack()
 	end,
 	Rush = function(body)
-		return body:Rush()
+		body:Rush()
+	end,
+	Spike = function(body)
+		body:ToggleSpike()
+	end,
+	Kill = function(body)
+		body:Kill()
 	end,
 	Crouch = function(body)
-		return body:SetCrouching(not body.IsCrouching)
+		body:SetCrouching(not body.IsCrouching)
 	end,
 }
 
@@ -113,7 +119,11 @@ local function becomeMonster(player: Player, character: Model)
 		return
 	end
 	setCollisionGroup(character, MONSTER_GROUP)
-	bodies[player] = Framework.Modules.MonsterBody.new(character, player)
+	local body = Framework.Modules.MonsterBody.new(character, player)
+	bodies[player] = body
+	body.Performed:Connect(function(moveName: string)
+		MonsterService.Client.ActionPerformed:Fire(player, moveName)
+	end)
 	character:AddTag(Tags.Monster)
 end
 
@@ -144,8 +154,8 @@ end
 local function onActionRequested(player: Player, actionName: any, value: any)
 	local body = bodies[player]
 	local action = if typeof(actionName) == "string" then ACTIONS[actionName] else nil
-	if body and action and action(body, value) then
-		MonsterService.Client.ActionPerformed:Fire(player, actionName)
+	if body and action then
+		action(body, value)
 	end
 end
 

@@ -1,8 +1,10 @@
+local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
 local Ragdoll = {}
 
 local RAGDOLL_ATTRIBUTE = "IsRagdolled"
+local WAKE_ATTRIBUTE = "RagdollWakeId"
 local RAGDOLL_TAG_ATTRIBUTE = "RagdollPart"
 local ROOT_PART_NAME = "HumanoidRootPart"
 local LIMIT_ANGLE = 60
@@ -91,6 +93,38 @@ function Ragdoll.Disable(character: Model)
 	end
 	humanoid.AutoRotate = true
 	humanoid.PlatformStand = false
+end
+
+-- Goes limp, then gets back up. The newest call decides when, and nobody gets up while they are held,
+-- downed or dead.
+function Ragdoll.EnableFor(character: Model, duration: number)
+	local wakeId = ((character:GetAttribute(WAKE_ATTRIBUTE) or 0) :: number) + 1
+	character:SetAttribute(WAKE_ATTRIBUTE, wakeId)
+	Ragdoll.Enable(character)
+	task.delay(duration, function()
+		if
+			character:GetAttribute(WAKE_ATTRIBUTE) ~= wakeId
+			or character:GetAttribute("HeldMode")
+			or character:GetAttribute("IsBleedingOut")
+		then
+			return
+		end
+		Ragdoll.Disable(character)
+		if not Ragdoll.IsActive(character) then
+			Ragdoll.SetOwner(character, Players:GetPlayerFromCharacter(character))
+		end
+	end)
+end
+
+-- Sends a character flying, limp for the duration.
+function Ragdoll.Launch(character: Model, velocity: Vector3, duration: number)
+	Ragdoll.EnableFor(character, duration)
+	Ragdoll.SetOwner(character, nil)
+	for _, descendant in character:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.AssemblyLinearVelocity = velocity
+		end
+	end
 end
 
 return Ragdoll
