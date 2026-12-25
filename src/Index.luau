@@ -94,6 +94,10 @@ export type Server = {
 	SoundEffectService: {
 		Played: Types.ClientRemoteSignal<string, BasePart?>,
 	},
+	VoiceService: {
+		MimicRequested: Types.ClientRemoteSignal<>,
+		MimicPitchRequested: Types.ClientRemoteSignal<number>,
+	},
 	VFXService: {
 		Played: Types.ClientRemoteSignal<string, Types.VFXTarget, Types.VFXOptions?>,
 	},

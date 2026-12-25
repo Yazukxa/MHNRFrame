@@ -7,6 +7,9 @@ local VoiceConfig = Framework.Common.VoiceConfig
 
 local DEAD_ATTRIBUTE = "IsDead"
 local HEARS_SELF_ATTRIBUTE = "HearsOwnVoice"
+local MONSTER_ATTRIBUTE = "IsMonster"
+local MIMICKING_ATTRIBUTE = "IsMimicking"
+local MIMIC_PITCH_ATTRIBUTE = "MimicPitch"
 local HEAD_TIMEOUT = 5
 -- A voice goes through these in order on its way from the microphone to the speaker's head.
 local NODE_CLASSES = {
@@ -15,6 +18,7 @@ local NODE_CLASSES = {
 	"AudioEqualizer",
 	"AudioTremolo",
 	"AudioReverb",
+	"AudioEcho", -- only ever a delay: the original is silenced and it repeats once
 	"AudioFader",
 }
 
@@ -24,10 +28,16 @@ type Voice = {
 	Emitter: any,
 	Character: Model?,
 	EffectsOn: { [string]: boolean },
+	MimicPitch: number?, -- nil while not mimicking
 }
 
 -- Gives every player a voice the game can change, in place of Roblox's default one.
-local VoiceService = {}
+local VoiceService = {
+	Client = {
+		MimicRequested = Framework.RemoteSignal(),
+		MimicPitchRequested = Framework.RemoteSignal(), -- 1 for higher, -1 for lower
+	},
+}
 
 local voices: { [Player]: Voice } = {}
 
@@ -45,11 +55,16 @@ local function getSettings(voice: Voice): { [string]: any }
 		local hasAttribute = voice.Character ~= nil
 			and effect.Attribute ~= nil
 			and voice.Character:GetAttribute(effect.Attribute)
-		if hasAttribute or voice.EffectsOn[effect.Name] then
+		local isHidden = voice.MimicPitch ~= nil and effect.IsOffInMimicry
+		if (hasAttribute or voice.EffectsOn[effect.Name]) and not isHidden then
 			for key, value in effect do
 				settings[key] = value
 			end
 		end
+	end
+	if voice.MimicPitch then
+		settings.Pitch = if voice.MimicPitch ~= 1 then voice.MimicPitch else nil
+		settings.Delay = if VoiceConfig.Mimic.Delay > 0 then VoiceConfig.Mimic.Delay else nil
 	end
 	return settings
 end
@@ -77,6 +92,9 @@ local function refresh(voice: Voice)
 	nodes.AudioReverb.WetLevel = settings.ReverbLevel or -80
 	nodes.AudioReverb.DecayTime = settings.ReverbTime or 1.5
 
+	nodes.AudioEcho.Bypass = settings.Delay == nil
+	nodes.AudioEcho.DelayTime = settings.Delay or 1
+
 	nodes.AudioFader.Volume = settings.Volume or 1
 
 	if voice.Emitter then
@@ -101,6 +119,9 @@ local function onPlayerAdded(player: Player, trove: Types.Trove)
 		previousNode = node
 	end
 	nodes.AudioEqualizer.MidRange = VoiceConfig.MidRange
+	nodes.AudioEcho.DryLevel = -80
+	nodes.AudioEcho.WetLevel = 0
+	nodes.AudioEcho.Feedback = 0
 
 	local voice: Voice = { Input = input, Nodes = nodes, Emitter = nil, Character = nil, EffectsOn = {} }
 	voices[player] = voice
@@ -109,6 +130,9 @@ local function onPlayerAdded(player: Player, trove: Types.Trove)
 	end)
 	refresh(voice)
 	input.Parent = player
+	trove:Connect(player:GetAttributeChangedSignal(MONSTER_ATTRIBUTE), function()
+		VoiceService:SetMimicking(player, false)
+	end)
 end
 
 local function onCharacterAdded(character: Model, player: Player, trove: Types.Trove)
@@ -167,6 +191,44 @@ function VoiceService:HasEffect(effectName: string): boolean
 	return false
 end
 
+-- Only the monster can.
+function VoiceService:SetMimicking(player: Player, isMimicking: boolean): boolean
+	local voice = voices[player]
+	if not voice or (isMimicking and not player:GetAttribute(MONSTER_ATTRIBUTE)) then
+		return false
+	end
+	-- The pitch stays on the player, so it is where they left it next time.
+	local pitch = (player:GetAttribute(MIMIC_PITCH_ATTRIBUTE) or VoiceConfig.Mimic.StartPitch) :: number
+	voice.MimicPitch = if isMimicking then pitch else nil
+	player:SetAttribute(MIMIC_PITCH_ATTRIBUTE, pitch)
+	player:SetAttribute(MIMICKING_ATTRIBUTE, isMimicking or nil)
+	refresh(voice)
+	return true
+end
+
+function VoiceService:SetMimicPitch(player: Player, pitch: number)
+	local voice = voices[player]
+	if not voice or not voice.MimicPitch then
+		return
+	end
+	local mimic = VoiceConfig.Mimic
+	-- Rounded, so stepping down as often as up lands on exactly the same pitch.
+	voice.MimicPitch = math.round(math.clamp(pitch, mimic.MinPitch, mimic.MaxPitch) * 100) / 100
+	player:SetAttribute(MIMIC_PITCH_ATTRIBUTE, voice.MimicPitch)
+	refresh(voice)
+end
+
+local function onMimicRequested(player: Player)
+	VoiceService:SetMimicking(player, not player:GetAttribute(MIMICKING_ATTRIBUTE))
+end
+
+local function onMimicPitchRequested(player: Player, direction: any)
+	local voice = voices[player]
+	if voice and voice.MimicPitch and (direction == 1 or direction == -1) then
+		VoiceService:SetMimicPitch(player, voice.MimicPitch + direction * VoiceConfig.Mimic.PitchStep)
+	end
+end
+
 -- For testing effects alone.
 function VoiceService:SetHearsSelf(player: Player, hearsSelf: boolean)
 	player:SetAttribute(HEARS_SELF_ATTRIBUTE, hearsSelf or nil)
@@ -185,6 +247,8 @@ end
 function VoiceService:Start()
 	checkSetting("UseAudioApi", (Enum :: any).AudioApiRollout.Enabled, "Voice effects will not work")
 	checkSetting("EnableDefaultVoice", false, "Everyone will also be heard a second time without voice effects")
+	self.Client.MimicRequested:Connect(onMimicRequested)
+	self.Client.MimicPitchRequested:Connect(onMimicPitchRequested)
 	Framework.OnPlayerAdded(onPlayerAdded)
 	Framework.OnCharacterAdded(onCharacterAdded)
 end
