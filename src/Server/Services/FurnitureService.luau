@@ -37,7 +37,9 @@ local FurnitureService = {}
 
 local pushes: { [Model]: Push } = {} -- by piece
 local pushesByCharacter: { [Model]: Push } = {}
-local templates: { [Model]: { Copy: Model, Parent: Instance } } = {}
+-- Copies from before anything was moved: the piece, and the lamps and such that stood on it.
+type Template = { Copy: Model, Parent: Instance, Things: { [Model]: Model } }
+local templates: { [Model]: Template } = {}
 local mainParts: { [Model]: BasePart } = {}
 
 local function play(cueName: string, part: BasePart)
@@ -67,6 +69,15 @@ local function findMainPart(piece: Model): BasePart?
 		end
 	end
 	return mainPart
+end
+
+local function isItem(model: Model): boolean
+	for _, tagName in ITEM_TAGS do
+		if model:HasTag(tagName) then
+			return true
+		end
+	end
+	return false
 end
 
 -- Lamps and the like, from the same folder, that stand on a piece and have to come along.
@@ -299,14 +310,22 @@ function FurnitureService:Break(piece: Model, direction: Vector3)
 			descendant:Destroy()
 		end
 	end
+	-- What stands on it falls apart with it, except for things survivors can use, which just drop.
+	local template = templates[piece]
+	local debris: { Model } = { piece }
+	local lostCopies: { Model } = {}
 	for _, thing in findThingsOnTop(piece) do
-		for _, tagName in ITEM_TAGS do
-			if thing:HasTag(tagName) then
-				Framework.Modules.FightItem.Loosen(thing, true)
+		if isItem(thing) then
+			Framework.Modules.FightItem.Loosen(thing, true)
+		elseif not thing:HasTag(Tags.Pushable) then
+			table.insert(debris, thing)
+			local copy = if template then template.Things[thing] else nil
+			if copy then
+				table.insert(lostCopies, copy)
 			end
 		end
 	end
-	for _, part in getParts({ piece }) do
+	for _, part in getParts(debris) do
 		part.CanCollide = false -- it would block the doorway all over again
 		part.Massless = false
 		part.Anchored = false
@@ -315,13 +334,18 @@ function FurnitureService:Break(piece: Model, direction: Vector3)
 		part.AssemblyAngularVelocity = spread * 12
 	end
 
-	local template = templates[piece]
 	templates[piece] = nil
 	mainParts[piece] = nil
-	task.delay(SETTINGS.DebrisLifetime, piece.Destroy, piece)
+	for _, model in debris do
+		task.delay(SETTINGS.DebrisLifetime, model.Destroy, model)
+	end
 	if template then
 		task.delay(SETTINGS.RespawnTime, function()
 			if template.Parent:IsDescendantOf(Workspace) then
+				-- Before the piece, which looks for what stands on it as soon as it is back.
+				for _, copy in lostCopies do
+					copy.Parent = template.Parent
+				end
 				template.Copy.Parent = template.Parent
 			end
 		end)
@@ -349,7 +373,13 @@ local function addPiece(piece: Instance)
 		return
 	end
 	mainParts[piece] = mainPart
-	templates[piece] = { Copy = piece:Clone(), Parent = piece.Parent :: Instance }
+	local things: { [Model]: Model } = {}
+	for _, thing in findThingsOnTop(piece) do
+		if not isItem(thing) and not thing:HasTag(Tags.Pushable) then
+			things[thing] = thing:Clone()
+		end
+	end
+	templates[piece] = { Copy = piece:Clone(), Parent = piece.Parent :: Instance, Things = things }
 
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "PushPrompt"
