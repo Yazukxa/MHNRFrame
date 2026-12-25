@@ -178,6 +178,7 @@ export type MonsterBody = {
 	IsCrouching: boolean,
 	IsKilling: boolean,
 	IsStunned: boolean,
+	IsSilent: boolean,
 	Spike: BasePart?,
 	Performed: Signal<string>,
 	Connected: Signal<string, Model>,
@@ -192,6 +193,12 @@ export type MonsterBody = {
 	Grab: (self: MonsterBody, mode: string) -> boolean,
 	Release: (self: MonsterBody, stunDuration: number?) -> boolean,
 	Throw: (self: MonsterBody, direction: Vector3) -> boolean,
+	Skewer: (self: MonsterBody) -> boolean,
+	Eject: (self: MonsterBody, direction: Vector3) -> boolean,
+	Grapple: (self: MonsterBody, direction: Vector3) -> boolean,
+	Slam: (self: MonsterBody) -> boolean,
+	Club: (self: MonsterBody) -> boolean,
+	SetSilent: (self: MonsterBody, isSilent: boolean) -> boolean,
 	Rip: (self: MonsterBody) -> boolean,
 	Destroy: (self: MonsterBody) -> (),
 }
@@ -234,6 +241,20 @@ export type VoiceService = {
 export type MuffleService = {
 	Muffle: (self: MuffleService, player: Player) -> boolean,
 	Stop: (self: MuffleService, player: Player) -> boolean,
+}
+
+export type PinService = {
+	Pin: (
+		self: PinService,
+		character: Model,
+		surface: BasePart,
+		position: Vector3,
+		normal: Vector3,
+		direction: Vector3
+	) -> boolean,
+	Shoot: (self: PinService, character: Model, origin: Vector3, direction: Vector3) -> (),
+	Free: (self: PinService, character: Model) -> boolean,
+	IsPinned: (self: PinService, character: Model) -> boolean,
 }
 
 export type DummyService = {

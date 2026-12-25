@@ -11,6 +11,7 @@ local Tags = Framework.Common.Tags
 local DOWNED_ATTRIBUTE = "IsBleedingOut"
 local ENDS_AT_ATTRIBUTE = "BleedOutEndsAt"
 local HELD_ATTRIBUTE = "HeldMode"
+local PINNED_ATTRIBUTE = "IsPinned"
 local KILL_ATTRIBUTE = "IsBeingKilled"
 local UPDATE_INTERVAL = 0.25
 local BLOOD_AMOUNT = 0.2
@@ -205,6 +206,7 @@ function BleedOutService:Revive(character: Model, helper: Player): boolean
 		or patient.Humanoid.Health <= 0
 		or character:GetAttribute(HELD_ATTRIBUTE)
 		or character:GetAttribute(KILL_ATTRIBUTE)
+		or character:GetAttribute(PINNED_ATTRIBUTE)
 	then
 		return false
 	end

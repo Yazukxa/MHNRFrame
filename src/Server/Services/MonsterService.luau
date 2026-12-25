@@ -34,7 +34,20 @@ end
 
 local ACTIONS: { [string]: (body: Types.MonsterBody, value: any) -> () } = {
 	Carry = function(body)
-		body:Grab("Carry")
+		if body.Spike then
+			body:Skewer()
+		else
+			body:Grab("Carry")
+		end
+	end,
+	Grapple = function(body, value)
+		body:Grapple(getDirection(body, value))
+	end,
+	Slam = function(body)
+		body:Slam()
+	end,
+	Silent = function(body)
+		body:SetSilent(not body.IsSilent)
 	end,
 	Drag = function(body)
 		body:Grab("Drag")

@@ -18,6 +18,9 @@ local BINDINGS: { [string]: { any } } = {
 	Crouch = { Enum.KeyCode.C, Enum.KeyCode.DPadDown },
 	Spike = { Enum.KeyCode.T, Enum.KeyCode.DPadLeft },
 	Kill = { Enum.KeyCode.V, Enum.KeyCode.DPadRight },
+	Grapple = { Enum.KeyCode.H, Enum.KeyCode.ButtonR3 },
+	Slam = { Enum.KeyCode.B, Enum.KeyCode.ButtonL1 },
+	Silent = { Enum.KeyCode.Z, Enum.KeyCode.ButtonSelect },
 	Rush = { Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonL3 },
 }
 
@@ -49,7 +52,7 @@ local function onMonsterChanged()
 	end
 end
 
--- Attack, Throw, Carry, Drag, Release, Rip, Rush, Crouch, Spike or Kill. The server decides whether it happens.
+-- Any of the names in BINDINGS. The server decides whether it happens.
 function MonsterController:Perform(actionName: string)
 	local camera = Workspace.CurrentCamera
 	MonsterService.ActionRequested:Fire(actionName, if camera then camera.CFrame.LookVector else nil)

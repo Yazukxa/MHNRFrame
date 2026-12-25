@@ -23,6 +23,7 @@ local LANDING_SPEED_LOSS = 25
 local LANDING_REST_SPEED = 8
 local LANDING_HEIGHT = 4
 local LANDING_GRACE = 0.25
+local SLAM_LANDING_REACH = 2 -- of the height of its HumanoidRootPart
 -- Which way each Spray in KillConfig goes, as the monster sees it.
 local SPRAYS = {
 	Up = Vector3.new(0, 1, 0),
@@ -37,7 +38,12 @@ local KILL_ATTRIBUTE = "IsBeingKilled"
 local LIMB_EFFECTS = { LeftArm = true, RightArm = true, LeftLeg = true, RightLeg = true, Head = true }
 local BLOOD_BEAT_AMOUNT = 0.6
 local CARRY_OFFSET = CFrame.new(0, -1, -1) * CFrame.Angles(math.rad(-90), 0, 0)
-local COLLISION_GROUPS = { Carry = "MonsterHeld", Drag = "MonsterDragged" }
+local COLLISION_GROUPS = { Carry = "MonsterHeld", Drag = "MonsterDragged", Skewer = "MonsterHeld" }
+-- The spike goes in at the chest, which faces the monster, and the head is up when the arm is level.
+local SKEWER_ROTATION = CFrame.Angles(math.rad(90), 0, 0) * CFrame.Angles(0, 0, math.pi)
+local SKEWER_DEPTH = 0.5 -- how far down the spike they sit, of its length
+-- These do not give a silent monster away.
+local QUIET_ABILITIES = { Spike = true, Silent = true }
 
 local function findPart(character: Model, partNames: { string }): BasePart?
 	for _, partName in partNames do
@@ -99,6 +105,9 @@ function MonsterBody.new(character: Model, owner: Player?): Types.MonsterBody
 		IsCrouching = false,
 		IsKilling = false,
 		IsStunned = false,
+		IsSilent = false,
+		-- What a grapple or a slam has under way.
+		MoveTrove = nil,
 		IsDestroyed = false,
 		Spike = nil,
 		KillThread = nil,
@@ -124,6 +133,7 @@ function MonsterBody.new(character: Model, owner: Player?): Types.MonsterBody
 	end)
 
 	self.Trove:Connect(humanoid.Died, function()
+		self:EndMove()
 		self:Release()
 	end)
 	self:RefreshMovement()
@@ -181,6 +191,8 @@ function MonsterBody.Stun(self, duration: number): boolean
 	local stunId = self.StunId
 	self.IsStunned = true
 	self.IsRushing = false
+	self:EndMove()
+	self:SetSilent(false)
 	self:Release()
 	self:RefreshMovement()
 	self.Performed:Fire("Stunned")
@@ -198,6 +210,9 @@ function MonsterBody.TryUse(self, abilityName: string, cooldown: number): boolea
 	local now = Workspace:GetServerTimeNow()
 	if not self:CanAct() or now < (self.ReadyTimes[abilityName] or 0) then
 		return false
+	end
+	if not QUIET_ABILITIES[abilityName] then
+		self:SetSilent(false)
 	end
 	self.ReadyTimes[abilityName] = now + cooldown
 	self.Character:SetAttribute(`{abilityName}ReadyAt`, now + cooldown)
@@ -217,8 +232,12 @@ function MonsterBody.IsInReach(self, position: Vector3, reach: number): boolean
 	return flatLook.Magnitude > 0 and flatLook.Unit:Dot(flatOffset.Unit) >= math.cos(math.rad(MonsterConfig.ReachAngle))
 end
 
-function MonsterBody.HasClearPath(self, target: Instance, position: Vector3): boolean
-	local ignoredInstances: { Instance } = { self.Character, target }
+-- For rays that go through everyone.
+function MonsterBody.GetRaycastParams(self, target: Instance?): RaycastParams
+	local ignoredInstances: { Instance } = { self.Character }
+	if target then
+		table.insert(ignoredInstances, target)
+	end
 	for _, tagName in { Tags.Victim, Tags.Corpse } do
 		for _, character in CollectionService:GetTagged(tagName) do
 			table.insert(ignoredInstances, character)
@@ -229,8 +248,16 @@ function MonsterBody.HasClearPath(self, target: Instance, position: Vector3): bo
 	raycastParams.FilterType = Enum.RaycastFilterType.Exclude
 	raycastParams.FilterDescendantsInstances = ignoredInstances
 	raycastParams.RespectCanCollide = true
+	return raycastParams
+end
+
+function MonsterBody.RaycastPastCharacters(self, offset: Vector3): RaycastResult?
+	return Workspace:Raycast(self.RootPart.Position, offset, self:GetRaycastParams())
+end
+
+function MonsterBody.HasClearPath(self, target: Instance, position: Vector3): boolean
 	local origin = self.RootPart.Position
-	return Workspace:Raycast(origin, position - origin, raycastParams) == nil
+	return Workspace:Raycast(origin, position - origin, self:GetRaycastParams(target)) == nil
 end
 
 function MonsterBody.FindTarget(self, tagName: string, reach: number?, filter: ((candidate: Model) -> boolean)?): Model?
@@ -252,6 +279,32 @@ function MonsterBody.FindTarget(self, tagName: string, reach: number?, filter: (
 		end
 	end
 	return closestTarget
+end
+
+-- Nothing warns anyone that it is near: no footsteps, and none of what the atmosphere does. It costs speed,
+-- and ends with the first thing it does to anyone.
+function MonsterBody.SetSilent(self, isSilent: boolean): boolean
+	if self.IsSilent == isSilent or (isSilent and not self:TryUse("Silent", MonsterConfig.SilentCooldown)) then
+		return false
+	end
+	self.IsSilent = isSilent
+	self.Character:SetAttribute("IsSilent", isSilent or nil)
+	self:SetSlow("Silent", if isSilent then MonsterConfig.SilentSpeedMultiplier else nil)
+	return true
+end
+
+function MonsterBody.StartMove(self): Types.Trove
+	self:EndMove()
+	self.MoveTrove = self.Trove:Extend()
+	return self.MoveTrove
+end
+
+function MonsterBody.EndMove(self)
+	local moveTrove = self.MoveTrove
+	if moveTrove then
+		self.MoveTrove = nil
+		self.Trove:Remove(moveTrove)
+	end
 end
 
 function MonsterBody.Rush(self): boolean
@@ -290,8 +343,12 @@ function MonsterBody.KnockOverInPath(self, rushTrove: Types.Trove)
 	end)
 end
 
-function MonsterBody.Knock(self, target: Model, speed: number)
-	local direction = self.RootPart.CFrame.LookVector + Vector3.yAxis / 2
+function MonsterBody.Knock(self, target: Model, speed: number, wantedDirection: Vector3?)
+	-- The spike they are pinned with holds.
+	if Framework.Services.PinService:IsPinned(target) then
+		return
+	end
+	local direction = wantedDirection or self.RootPart.CFrame.LookVector + Vector3.yAxis / 2
 	Framework.Modules.Ragdoll.Launch(target, direction * speed, MonsterConfig.KnockbackDuration)
 end
 
@@ -305,11 +362,13 @@ function MonsterBody.SetCrouching(self, isCrouching: boolean): boolean
 end
 
 function MonsterBody.Attach(self, character: Model, mode: string)
-	local hand = findPart(self.Character, HAND_NAMES)
-	local grip = findPart(character, if mode == "Carry" then TORSO_NAMES else FOOT_NAMES)
+	local isSkewer = mode == "Skewer"
+	local hand = findPart(self.Character, if isSkewer then LEFT_HAND_NAMES else HAND_NAMES)
+	local grip = findPart(character, if mode == "Drag" then FOOT_NAMES else TORSO_NAMES)
 	if not hand or not grip then
 		return
 	end
+	Framework.Services.PinService:Free(character)
 
 	local holdTrove = Framework.Trove.new()
 	self.Held = {
@@ -321,13 +380,15 @@ function MonsterBody.Attach(self, character: Model, mode: string)
 	setHeldPhysics(character, COLLISION_GROUPS[mode], holdTrove)
 
 	local handOffset = getGripOffset(hand)
-	local carryOffset = CFrame.new(CARRY_OFFSET.Position * character:GetScale()) * CARRY_OFFSET.Rotation
+	local carryOffset = if isSkewer
+		then CFrame.new(0, -MonsterConfig.SpikeLength * SKEWER_DEPTH, 0) * SKEWER_ROTATION
+		else CFrame.new(CARRY_OFFSET.Position * character:GetScale()) * CARRY_OFFSET.Rotation
 	local handCFrame = hand.CFrame * handOffset
-	local gripCFrame = if mode == "Carry"
+	local gripCFrame = if mode ~= "Drag"
 		then handCFrame * carryOffset
 		else (grip.CFrame.Rotation + handCFrame.Position) * getGripOffset(grip):Inverse()
 	character:PivotTo(gripCFrame * grip.CFrame:ToObjectSpace(character:GetPivot()))
-	if mode == "Carry" then
+	if mode ~= "Drag" then
 		local weld = holdTrove:Add(Instance.new("Weld"))
 		weld.Part0 = hand
 		weld.Part1 = grip
@@ -378,6 +439,64 @@ function MonsterBody.Grab(self, mode: string): boolean
 	self:Attach(target, mode)
 	self.Performed:Fire(mode)
 	return self.Held ~= nil
+end
+
+-- Runs whoever is held, or else whoever is in reach, through with the spike. They stay on it.
+function MonsterBody.Skewer(self): boolean
+	if not self.Spike or not self:CanAct() or (self.Held and self.Held.Mode == "Skewer") then
+		return false
+	end
+	local target = if self.Held
+		then self.Held.Character
+		else self:FindTarget(Tags.Victim, MonsterConfig.SpikeReach) or self:FindTarget(
+			Tags.Corpse,
+			MonsterConfig.SpikeReach
+		)
+	if not target or (not self.Held and target:GetAttribute(HOLD_ATTRIBUTE)) then
+		return false
+	end
+	if not self:TryUse("Grab", MonsterConfig.GrabCooldown) then
+		return false
+	end
+	self:Detach()
+	Framework.Modules.Ragdoll.Enable(target)
+	self:Attach(target, "Skewer")
+	self.Performed:Fire("Skewer")
+
+	-- Going through someone who is already bleeding out must not finish them.
+	if target:HasTag(Tags.Victim) and not Framework.Services.BleedOutService:IsDowned(target) then
+		Framework.Services.BleedOutService:Damage(target, MonsterConfig.SkewerDamage)
+		Framework.Services.BleedOutService:Wound(
+			target,
+			MonsterConfig.SpikeBleedRate,
+			MonsterConfig.SkewerBleedDuration
+		)
+	end
+	Framework.Services.GoreService:Bleed(target, 1, self.RootPart.CFrame.LookVector)
+	Framework.Services.GoreService:Fling(target, 2, self.RootPart.CFrame.LookVector)
+	self.Connected:Fire("Skewer", target)
+	return true
+end
+
+-- Fires the spike off, along with whoever is on it. PinService does the rest.
+function MonsterBody.Eject(self, direction: Vector3): boolean
+	local held = self.Held
+	if not held or held.Mode ~= "Skewer" or not self:TryUse("Throw", MonsterConfig.EjectReleaseTime) then
+		return false
+	end
+	self.Performed:Fire("Eject")
+	self.Trove:Add(task.delay(MonsterConfig.EjectReleaseTime, function()
+		if self.Held ~= held or not self:CanAct() then
+			return
+		end
+		local character = self:Detach()
+		self:RemoveSpike()
+		self.ReadyTimes.Spike = Workspace:GetServerTimeNow() + Framework.Common.PinConfig.SpikeRegrowTime
+		self.Character:SetAttribute("SpikeReadyAt", self.ReadyTimes.Spike)
+		Framework.Services.GoreService:Bleed(character, 1, direction)
+		Framework.Services.PinService:Shoot(character, self.RootPart.Position, direction.Unit)
+	end))
+	return true
 end
 
 function MonsterBody.Detach(self): Model?
@@ -461,6 +580,9 @@ end
 
 function MonsterBody.Throw(self, direction: Vector3): boolean
 	local held = self.Held
+	if held and held.Mode == "Skewer" then
+		return self:Eject(direction)
+	end
 	if not held or not self:TryUse("Throw", MonsterConfig.ThrowReleaseTime) then
 		return false
 	end
@@ -481,6 +603,171 @@ function MonsterBody.LetFly(self, direction: Vector3)
 	Framework.Modules.Ragdoll.Launch(character, velocity, MonsterConfig.ThrowMaxAirTime)
 	self:WatchLanding(character)
 	self.Connected:Fire("Throw", character)
+end
+
+-- Whips a tendril at whoever is closest to the aim and reels them into its hand. With nobody there, it
+-- grabs whatever the aim is on and hauls itself to it.
+function MonsterBody.Grapple(self, direction: Vector3): boolean
+	local hand = findPart(self.Character, HAND_NAMES)
+	if self.Held or not hand or not self:CanAct() then
+		return false
+	end
+	local range = MonsterConfig.GrappleRange
+	local target = self:FindAimedTarget(direction, range)
+	local surface = if target then nil else self:RaycastPastCharacters(direction * range)
+	if not target and not surface then
+		return false
+	end
+	if not self:TryUse("Grapple", MonsterConfig.GrappleCooldown) then
+		return false
+	end
+	self.Performed:Fire("Grapple")
+	local MonsterGrapple = Framework.Modules.MonsterGrapple
+	local moveTrove = self:StartMove()
+	moveTrove:Add(task.delay(MonsterConfig.GrappleWindup, function()
+		if surface then
+			self.Performed:Fire("GrappleSurface")
+			MonsterGrapple.PullTo(hand, getGripOffset(hand), self.RootPart, surface.Position, moveTrove, function()
+				self:EndMove()
+			end)
+			return
+		end
+		local torso = if target then findPart(target, TORSO_NAMES) else nil
+		if not target or not torso or target:GetAttribute(HOLD_ATTRIBUTE) then
+			self:EndMove()
+			return
+		end
+		Framework.Services.PinService:Free(target)
+		Framework.Modules.Ragdoll.EnableFor(target, MonsterConfig.GrappleMaxPullTime + 1)
+		Framework.Modules.Ragdoll.SetOwner(target, nil)
+		Framework.Services.GoreService:Bleed(target, 0.3, -direction)
+		self.Connected:Fire("Grapple", target)
+		MonsterGrapple.PullTarget(hand, getGripOffset(hand), torso, moveTrove, function(hasArrived: boolean)
+			self:EndMove()
+			if hasArrived and self:CanAct() and not self.Held and not target:GetAttribute(HOLD_ATTRIBUTE) then
+				self:Attach(target, "Carry")
+				self.Performed:Fire("Carry")
+			end
+		end)
+	end))
+	return true
+end
+
+function MonsterBody.FindAimedTarget(self, direction: Vector3, range: number): Model?
+	local bestTarget, bestDot = nil, math.cos(math.rad(MonsterConfig.GrappleAimAngle))
+	for _, candidate in CollectionService:GetTagged(Tags.Victim) do
+		local torso = findPart(candidate, TORSO_NAMES)
+		if not torso or not candidate:IsDescendantOf(Workspace) or candidate:GetAttribute(HOLD_ATTRIBUTE) then
+			continue
+		end
+		local offset = torso.Position - self.RootPart.Position
+		local dot = if offset.Magnitude > 0.1 then offset.Unit:Dot(direction.Unit) else 0
+		if offset.Magnitude <= range and dot > bestDot and self:HasClearPath(candidate, torso.Position) then
+			bestTarget, bestDot = candidate, dot
+		end
+	end
+	return bestTarget
+end
+
+-- Leaps, then comes down fists first. Everyone near the landing is thrown.
+function MonsterBody.Slam(self): boolean
+	if self.Held or not self:TryUse("Slam", MonsterConfig.SlamCooldown) then
+		return false
+	end
+	self.Performed:Fire("Slam")
+	self.Character:SetAttribute("IsSlamming", true)
+	local moveTrove = self:StartMove()
+	moveTrove:Add(function()
+		self.Character:SetAttribute("IsSlamming", nil)
+	end)
+	local attachment = moveTrove:Add(Instance.new("Attachment"))
+	attachment.Parent = self.RootPart
+	local push = moveTrove:Add(Instance.new("LinearVelocity"))
+	push.Attachment0 = attachment
+	push.MaxForce = math.huge
+	push.Parent = self.RootPart
+
+	local forward = self.RootPart.CFrame.LookVector * Vector3.new(1, 0, 1) * MonsterConfig.SlamForwardSpeed
+	push.VectorVelocity = forward + Vector3.yAxis * MonsterConfig.SlamLeapSpeed
+	local startTime = os.clock()
+	moveTrove:Connect(RunService.Heartbeat, function()
+		local elapsedTime = os.clock() - startTime
+		if elapsedTime < MonsterConfig.SlamLeapTime then
+			return
+		end
+		push.VectorVelocity = forward - Vector3.yAxis * MonsterConfig.SlamDiveSpeed
+		local ground = self:RaycastPastCharacters(Vector3.new(0, -self.RootPart.Size.Y * SLAM_LANDING_REACH, 0))
+		if ground then
+			self:EndMove()
+			self:LandSlam(ground)
+		elseif elapsedTime > MonsterConfig.SlamMaxTime then
+			self:EndMove()
+		end
+	end)
+	return true
+end
+
+function MonsterBody.LandSlam(self, ground: RaycastResult)
+	self.Performed:Fire("SlamLand")
+	self.Shook:Fire("Slam")
+	local radius = MonsterConfig.SlamRadius
+	Framework.Modules.GroundBurst.Play(ground, radius, self:GetRaycastParams())
+	for _, tagName in { Tags.Victim, Tags.Corpse } do
+		for _, character in CollectionService:GetTagged(tagName) do
+			local torso = findPart(character, TORSO_NAMES)
+			if not torso or not character:IsDescendantOf(Workspace) or character:GetAttribute(HOLD_ATTRIBUTE) then
+				continue
+			end
+			local offset = torso.Position - ground.Position
+			if offset.Magnitude > radius or not self:HasClearPath(character, torso.Position) then
+				continue
+			end
+			local strength = 1 - offset.Magnitude / radius * 0.6
+			local flatOffset = offset * Vector3.new(1, 0, 1)
+			local away = if flatOffset.Magnitude > 0.1 then flatOffset.Unit else self.RootPart.CFrame.LookVector
+			self:Damage(character, MonsterConfig.SlamDamage * strength, away)
+			self:Knock(character, MonsterConfig.SlamKnockbackSpeed * strength, away + Vector3.yAxis)
+			self.Connected:Fire("Slam", character)
+		end
+	end
+end
+
+-- Swings whoever is held into everyone in front.
+function MonsterBody.Club(self): boolean
+	local held = self.Held
+	if not held or held.Mode == "Skewer" or not self:TryUse("Attack", MonsterConfig.ClubCooldown) then
+		return false
+	end
+	self.Performed:Fire("Club")
+	self.Trove:Add(task.delay(MonsterConfig.ClubHitTime, function()
+		if self.Held ~= held or not self:CanAct() then
+			return
+		end
+		local hitCount = 0
+		local side = self.RootPart.CFrame.LookVector - self.RootPart.CFrame.RightVector
+		for _, tagName in { Tags.Victim, Tags.Corpse } do
+			for _, target in CollectionService:GetTagged(tagName) do
+				local torso = findPart(target, TORSO_NAMES)
+				if
+					target == held.Character
+					or not torso
+					or not target:IsDescendantOf(Workspace)
+					or not self:IsInReach(torso.Position, MonsterConfig.ClubReach)
+					or not self:HasClearPath(target, torso.Position)
+				then
+					continue
+				end
+				hitCount += 1
+				self:Damage(target, MonsterConfig.ClubDamage, side)
+				self:Knock(target, MonsterConfig.ClubKnockbackSpeed, side + Vector3.yAxis / 2)
+				self.Connected:Fire("Club", target)
+			end
+		end
+		if hitCount > 0 then
+			self:Damage(held.Character, MonsterConfig.ClubSelfDamage, side)
+		end
+	end))
+	return true
 end
 
 function MonsterBody.Damage(self, character: Model, amount: number, direction: Vector3?)
@@ -519,10 +806,12 @@ function MonsterBody.ToggleSpike(self): boolean
 	if not self:TryUse("Spike", MonsterConfig.SpikeCooldown) then
 		return false
 	end
-	local spike = self.Spike
-	if spike then
-		self.Spike = nil
-		self.Trove:Remove(spike)
+	if self.Spike then
+		-- Whoever was on it ends up in the other hand.
+		if self.Held and self.Held.Mode == "Skewer" then
+			self:Attach(self:Detach(), "Carry")
+		end
+		self:RemoveSpike()
 	else
 		local newSpike = Framework.Modules.HandSpike.Grow(self.Character)
 		if not newSpike then
@@ -530,9 +819,18 @@ function MonsterBody.ToggleSpike(self): boolean
 		end
 		self.Spike = self.Trove:Add(newSpike)
 	end
-	self.Character:SetAttribute("HasSpike", self.Spike ~= nil)
+	self.Character:SetAttribute("HasSpike", self.Spike ~= nil or nil)
 	self.Performed:Fire(if self.Spike then "SpikeOut" else "SpikeIn")
 	return true
+end
+
+function MonsterBody.RemoveSpike(self)
+	local spike = self.Spike
+	if spike then
+		self.Spike = nil
+		self.Trove:Remove(spike)
+		self.Character:SetAttribute("HasSpike", nil)
+	end
 end
 
 function MonsterBody.Stab(self): boolean
@@ -553,10 +851,13 @@ function MonsterBody.Stab(self): boolean
 end
 
 function MonsterBody.Attack(self): boolean
+	if self.Held and (self.Held.Mode == "Skewer" or not self.Spike) then
+		return self:Club()
+	end
 	if self.Spike then
 		return self:Stab()
 	end
-	if self.Held or not self:TryUse("Attack", MonsterConfig.AttackCooldown) then
+	if not self:TryUse("Attack", MonsterConfig.AttackCooldown) then
 		return false
 	end
 	self.Performed:Fire("Attack")
@@ -763,8 +1064,8 @@ function MonsterBody.Kill(self, wantedKillName: string?): boolean
 	if not self:TryUse("Kill", kill.Duration + KillConfig.Cooldown) then
 		return false
 	end
-	if self.Held then
-		self:Grab("Carry")
+	if self.Held and self.Held.Mode ~= "Carry" then
+		self:Attach(self:Detach(), "Carry")
 	end
 
 	self.LastKillName = killName

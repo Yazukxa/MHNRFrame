@@ -103,7 +103,7 @@ function Ragdoll.Disable(character: Model)
 end
 
 -- Goes limp, then gets back up. The newest call decides when, and nobody gets up while they are held,
--- downed or dead.
+-- pinned, downed or dead.
 function Ragdoll.EnableFor(character: Model, duration: number)
 	local wakeId = ((character:GetAttribute(WAKE_ATTRIBUTE) or 0) :: number) + 1
 	character:SetAttribute(WAKE_ATTRIBUTE, wakeId)
@@ -113,6 +113,7 @@ function Ragdoll.EnableFor(character: Model, duration: number)
 			character:GetAttribute(WAKE_ATTRIBUTE) ~= wakeId
 			or character:GetAttribute("HeldMode")
 			or character:GetAttribute("IsBleedingOut")
+			or character:GetAttribute("IsPinned")
 		then
 			return
 		end

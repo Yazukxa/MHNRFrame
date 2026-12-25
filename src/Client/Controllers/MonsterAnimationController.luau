@@ -84,6 +84,15 @@ local function findAnimation(animationName: string, isMonster: boolean): Animati
 	return (if isMonster then animations[MONSTER_PREFIX .. animationName] else nil) or animations[animationName]
 end
 
+-- It creeps while it is silent.
+local function getSilentName(animationName: string): string
+	if animationName ~= "Walk" and animationName ~= "Idle" then
+		return animationName
+	end
+	local silentName = `Silent{animationName}`
+	return if findAnimation(silentName, true) then silentName else `Crouch{animationName}`
+end
+
 -- Roblox's own movement would play at the same time.
 local function stopDefaultAnimations(character: Model, humanoid: Humanoid)
 	local defaultAnimate = character:WaitForChild("Animate", DEFAULT_ANIMATE_TIMEOUT)
@@ -197,12 +206,20 @@ local function animate(character: Model, trove: Types.Trove, isMonster: boolean)
 			IsCrouching = character:GetAttribute("IsCrouching") == true,
 			IsDragging = holdMode == "Drag",
 		})
+		if character:GetAttribute("IsSilent") then
+			animationName = getSilentName(animationName)
+		end
 		if animationName ~= currentName then
 			play(animationName)
 		end
 		matchSpeed(speed)
 		setHold(
-			if holdMode == "Carry" then "CarryHold" elseif holdMode == "Drag" and not isMoving then "DragHold" else nil
+			if character:GetAttribute("IsSlamming")
+				then "SlamDive"
+				elseif holdMode == "Carry" then "CarryHold"
+				elseif holdMode == "Skewer" then "SkewerHold"
+				elseif holdMode == "Drag" and not isMoving then "DragHold"
+				else nil
 		)
 	end)
 end

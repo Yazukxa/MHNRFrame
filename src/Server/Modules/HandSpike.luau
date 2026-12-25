@@ -50,6 +50,19 @@ local function setPhysics(part: BasePart, collisionGroup: string)
 	part.CollisionGroup = collisionGroup
 end
 
+-- Points down its own -Y, and touches nothing.
+function HandSpike.Create(collisionGroup: string?): BasePart
+	local spike = getSpike()
+	spike.Name = "HandSpike"
+	setPhysics(spike, collisionGroup or "Default")
+	for _, descendant in spike:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			setPhysics(descendant, collisionGroup or "Default")
+		end
+	end
+	return spike
+end
+
 -- Grows out of the left hand, so the right one is still free to hold someone.
 function HandSpike.Grow(character: Model): BasePart?
 	local hand: BasePart? = nil
@@ -60,15 +73,7 @@ function HandSpike.Grow(character: Model): BasePart?
 		return nil
 	end
 
-	local spike = getSpike()
-	spike.Name = "HandSpike"
-	setPhysics(spike, hand.CollisionGroup)
-	for _, descendant in spike:GetDescendants() do
-		if descendant:IsA("BasePart") then
-			setPhysics(descendant, hand.CollisionGroup)
-		end
-	end
-
+	local spike = HandSpike.Create(hand.CollisionGroup)
 	local handBottom = -hand.Size.Y / 2
 	local weld = Instance.new("Weld")
 	weld.Part0 = hand

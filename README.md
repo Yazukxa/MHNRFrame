@@ -535,15 +535,18 @@ A player is the monster. An admin can try it from the console (**F2**):
 
 | Input | Gamepad | Action |
 | --- | --- | --- |
-| Left mouse | R2 | hit |
-| E | X | pick up and carry; while dragging, switch to carrying |
+| Left mouse | R2 | hit; with someone in hand, swing them into everyone in front |
+| E | X | pick up and carry; while dragging, switch to carrying; with the spike out, run them through and carry them on it |
 | Q | Y | grab by the leg and drag; while carrying, switch to dragging |
-| Right mouse | L2 | throw whoever is held high into the air, the way the camera looks; the landing kills them |
+| Right mouse | L2 | throw whoever is held high into the air, the way the camera looks; the landing kills them. Whoever is on the spike is fired off it instead, and pinned to what they hit |
 | R | R1 | tear a limb off whoever is held; they bleed out from it |
 | V | D-pad right | kill whoever is held, or whoever is bleeding out in front, with a random kill move |
 | T | D-pad left | grow the left hand into a spike, or put it away |
 | G | B | let go |
 | Left Shift | L3 | burst of speed |
+| H | R3 | whip out a tendril: it reels in whoever is near the aim, or hauls the monster to a wall |
+| B | L1 | leap and slam the ground, which throws everyone near it |
+| Z | Select | silent mode, on and off: no footsteps and no warnings, but slower; it ends with the first attack or grab |
 | C | D-pad down | crouch, on and off |
 
 Speeds, damage, reach and cooldowns are in `Common/Config/MonsterConfig`. Everyone else holds **Left Shift** (L3 on a controller) to run, which gives their character the attribute `IsRunning`. `Common/Config/SurvivorConfig` has their speeds, and their size next to the monster. To slow someone down for a while, set the attribute `SpeedMultiplier` on their character rather than changing `WalkSpeed`. A rig named `Monster` in `Server/Assets` becomes the monster's body; without one, the player's avatar is rebuilt as R6 and scaled up. The server decides every hit and grab.
@@ -554,6 +557,12 @@ Framework.Services.DummyService:Spawn(CFrame.new(0, 0, 0))
 ```
 
 `Server/Modules/MonsterBody` holds the abilities and only knows about a character, so an AI can use the same ones: `MonsterBody.new(rig)`, then `:Grab("Drag")`, `:Throw(direction)` and the rest.
+
+### Pinning
+
+`PinService` nails someone to a wall, a floor or a ceiling. They hang there bleeding until another player holds the **Pull them free** prompt, or until the spike gives way after 45 seconds. While it lasts, their character has the attributes `IsPinned` and `PinEndsAt`. `Common/Config/PinConfig` has the numbers.
+
+To try the rescue alone, run `pinDummy`, which spawns a dummy and fires it the way you are looking, then pull it free.
 
 ### Ragdolls
 
