@@ -11,8 +11,8 @@ return {
 	-- The asset ids once published. While one is 0, Studio plays the unpublished animation with
 	-- that name in Assets/Animations or AnimationRig. They fit R6 characters only.
 	AnimationIds = {
-		MuffleHold = 0,
-		Muffled = 0,
+		MuffleHold = 136729153022954,
+		Muffled = 97903708373471,
 	},
 	FadeTime = 0.2,
 }
