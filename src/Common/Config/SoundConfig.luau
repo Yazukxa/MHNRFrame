@@ -728,7 +728,8 @@ return {
 				{ Id = 9125572989, From = 0.45, To = 2.5, Volume = 2.03 },
 				{ Id = 9125573009, From = 2.3, To = 4.2, Volume = 3.90 },
 			},
-		},		PanicBreath = {
+		},
+		PanicBreath = {
 			Volume = 0.8,
 			Speed = NumberRange.new(1, 1.12),
 			Clips = {
