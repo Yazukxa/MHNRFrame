@@ -1,14 +1,16 @@
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
+local Framework = require(script:FindFirstAncestor("MainModule"))
+
+local RagdollConfig = Framework.Common.RagdollConfig
+
 local Ragdoll = {}
 
 local RAGDOLL_ATTRIBUTE = "IsRagdolled"
 local WAKE_ATTRIBUTE = "RagdollWakeId"
 local RAGDOLL_TAG_ATTRIBUTE = "RagdollPart"
 local ROOT_PART_NAME = "HumanoidRootPart"
-local LIMIT_ANGLE = 60
-local TWITCH_SPEED = 14
 
 local function isRootJoint(joint: Motor6D): boolean
 	return joint.Part0 ~= nil and joint.Part0.Name == ROOT_PART_NAME
@@ -34,7 +36,11 @@ local function loosenJoint(joint: Motor6D)
 	socket.Attachment0 = createAttachment(part0, joint.C0)
 	socket.Attachment1 = createAttachment(part1, joint.C1)
 	socket.LimitsEnabled = true
-	socket.UpperAngle = LIMIT_ANGLE
+	local isNeck = part1.Name == "Head"
+	socket.UpperAngle = if isNeck then RagdollConfig.NeckAngle else RagdollConfig.LimbAngle
+	socket.TwistLimitsEnabled = isNeck
+	socket.TwistLowerAngle = -RagdollConfig.NeckAngle
+	socket.TwistUpperAngle = RagdollConfig.NeckAngle
 	socket:SetAttribute(RAGDOLL_TAG_ATTRIBUTE, true)
 	socket.Parent = part1
 	joint.Enabled = false
@@ -117,13 +123,14 @@ function Ragdoll.EnableFor(character: Model, duration: number)
 	end)
 end
 
--- Sends a character flying, limp for the duration.
+-- Sends a character flying, limp and tumbling for the duration.
 function Ragdoll.Launch(character: Model, velocity: Vector3, duration: number)
 	Ragdoll.EnableFor(character, duration)
 	Ragdoll.SetOwner(character, nil)
 	for _, descendant in character:GetDescendants() do
 		if descendant:IsA("BasePart") then
 			descendant.AssemblyLinearVelocity = velocity
+			descendant.AssemblyAngularVelocity = Random.new():NextUnitVector() * RagdollConfig.TumbleSpeed
 		end
 	end
 end
@@ -147,7 +154,7 @@ function Ragdoll.Twitch(character: Model, duration: number)
 				end
 				if #limbs > 0 then
 					local limb = limbs[math.random(#limbs)]
-					limb.AssemblyAngularVelocity += Random.new():NextUnitVector() * TWITCH_SPEED * (1 - progress)
+					limb.AssemblyAngularVelocity += Random.new():NextUnitVector() * RagdollConfig.TwitchSpeed * (1 - progress)
 				end
 			end
 			task.wait(0.08 + math.random() * 0.5 * (0.3 + progress))

@@ -13,6 +13,8 @@ local Tags = Framework.Common.Tags
 
 -- The rig's own animations come first. MonsterDefaults fills in for the ones it does not have.
 local CLIP_FOLDER_NAMES = { "MonsterClips", "MonsterDefaults" }
+local MONSTER_PREFIX = "Monster"
+local DEFAULT_ANIMATE_TIMEOUT = 5
 local MIN_MOVING_SPEED = 0.5
 -- These play once. The rest repeat for as long as the monster keeps doing it.
 local ONE_SHOTS = { Jump = true, Landing = true }
@@ -22,7 +24,7 @@ local AIRBORNE_STATES = {
 	[Enum.HumanoidStateType.FallingDown] = true,
 }
 
--- Plays the monster's movement on its own player's client, which Roblox shows to everyone else.
+-- Plays this player's movement, as the monster or as a survivor. Roblox shows it to everyone else.
 local MonsterAnimationController = {}
 
 local animations: { [string]: Animation } = {}
@@ -76,26 +78,49 @@ local function loadAnimations()
 	end
 end
 
-local function animate(character: Model, trove: Types.Trove)
+-- The monster has its own version of some animations, and shares the survivors' for the rest.
+local function findAnimation(animationName: string, isMonster: boolean): Animation?
+	return (if isMonster then animations[MONSTER_PREFIX .. animationName] else nil) or animations[animationName]
+end
+
+-- Roblox's own movement would play at the same time.
+local function stopDefaultAnimations(character: Model, humanoid: Humanoid)
+	local defaultAnimate = character:WaitForChild("Animate", DEFAULT_ANIMATE_TIMEOUT)
+	if defaultAnimate and defaultAnimate:IsA("LocalScript") then
+		defaultAnimate.Enabled = false
+	end
+	local animator = humanoid:FindFirstChildOfClass("Animator")
+	if animator then
+		for _, track in animator:GetPlayingAnimationTracks() do
+			track:Stop(0)
+		end
+	end
+end
+
+local function animate(character: Model, trove: Types.Trove, isMonster: boolean)
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 	local rootPart = character:WaitForChild("HumanoidRootPart") :: BasePart
 	local currentName: string? = nil
 	local currentHoldName: string? = nil
 	local landedAt = 0
 
-	-- The server swapped the character, and the camera does not follow that by itself.
-	local camera = Workspace.CurrentCamera
-	if camera then
-		camera.CameraSubject = humanoid
+	if isMonster then
+		-- The server swapped the character, and the camera does not follow that by itself.
+		local camera = Workspace.CurrentCamera
+		if camera then
+			camera.CameraSubject = humanoid
+		end
+	else
+		stopDefaultAnimations(character, humanoid)
 	end
 
 	local function play(animationName: string)
-		local previousAnimation = if currentName then animations[currentName] else nil
+		local previousAnimation = if currentName then findAnimation(currentName, isMonster) else nil
 		if previousAnimation then
 			AnimationHandler.Stop(character, previousAnimation, MonsterAnimationConfig.FadeTime)
 		end
 		currentName = animationName
-		local animation = animations[animationName]
+		local animation = findAnimation(animationName, isMonster)
 		if animation then
 			AnimationHandler.Play(character, animation, {
 				Looped = not ONE_SHOTS[animationName],
@@ -161,7 +186,7 @@ end
 
 local function onActionPerformed(actionName: string)
 	local character = Players.LocalPlayer.Character
-	local animation = animations[actionName]
+	local animation = findAnimation(actionName, true)
 	if character and animation and character:HasTag(Tags.Monster) then
 		AnimationHandler.Play(character, animation, {
 			Looped = false,
@@ -175,18 +200,26 @@ function MonsterAnimationController:Start()
 	loadAnimations()
 	Framework.Server.MonsterService.ActionPerformed:Connect(onActionPerformed)
 	Framework.OnCharacterAdded(function(character: Model, _, trove: Types.Trove)
-		if character:HasTag(Tags.Monster) then
-			animate(character, trove)
-			return
-		end
-		-- The tag can arrive a moment after the character does.
+		-- The tag that says what they are can arrive a moment after the character does.
 		local hasStarted = false
-		trove:Connect(CollectionService:GetInstanceAddedSignal(Tags.Monster), function(instance: Instance)
-			if instance == character and not hasStarted then
-				hasStarted = true
-				animate(character, trove)
+		local function start(isMonster: boolean)
+			local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+			if hasStarted or humanoid.RigType ~= Enum.HumanoidRigType.R6 then
+				return
 			end
-		end)
+			hasStarted = true
+			animate(character, trove, isMonster)
+		end
+		for tagName, isMonster in { [Tags.Monster] = true, [Tags.Victim] = false } do
+			trove:Connect(CollectionService:GetInstanceAddedSignal(tagName), function(instance: Instance)
+				if instance == character then
+					start(isMonster)
+				end
+			end)
+			if character:HasTag(tagName) then
+				start(isMonster)
+			end
+		end
 	end)
 end
 

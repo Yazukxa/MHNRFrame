@@ -23,6 +23,14 @@ local LANDING_SPEED_LOSS = 25
 local LANDING_REST_SPEED = 8
 local LANDING_HEIGHT = 4
 local LANDING_GRACE = 0.25
+-- Which way each Spray in KillConfig goes, as the monster sees it.
+local SPRAYS = {
+	Up = Vector3.new(0, 1, 0),
+	Forward = Vector3.new(0, 0.2, -1),
+	Back = Vector3.new(0, 0.3, 1),
+	Left = Vector3.new(-1, 0.3, 0),
+	Right = Vector3.new(1, 0.3, 0),
+}
 local HOLD_MODES = { Carry = true, Drag = true }
 local HOLD_ATTRIBUTE = "HeldMode"
 local KILL_ATTRIBUTE = "IsBeingKilled"
@@ -215,11 +223,36 @@ function MonsterBody.Rush(self): boolean
 	self.IsCrouching = false
 	self:RefreshMovement()
 	self.Performed:Fire("Rush")
+	local rushTrove = self.Trove:Extend()
+	self:KnockOverInPath(rushTrove)
 	self.Trove:Add(task.delay(MonsterConfig.RushDuration, function()
+		rushTrove:Clean()
 		self.IsRushing = false
 		self:RefreshMovement()
 	end))
 	return true
+end
+
+-- Whoever is in the way of a rush goes flying, once each.
+function MonsterBody.KnockOverInPath(self, rushTrove: Types.Trove)
+	local knockedOver: { [Model]: boolean } = {}
+	rushTrove:Connect(RunService.Heartbeat, function()
+		local target = self:FindTarget(Tags.Victim, MonsterConfig.RushHitReach, function(candidate: Model)
+			return not knockedOver[candidate] and not candidate:GetAttribute(HOLD_ATTRIBUTE)
+		end)
+		if not target or self.RootPart.AssemblyLinearVelocity.Magnitude < MonsterConfig.WalkSpeed then
+			return
+		end
+		knockedOver[target] = true
+		self:Damage(target, MonsterConfig.RushDamage, self.RootPart.CFrame.LookVector)
+		self:Knock(target, MonsterConfig.RushKnockbackSpeed)
+		self.Connected:Fire("Rush", target)
+	end)
+end
+
+function MonsterBody.Knock(self, target: Model, speed: number)
+	local direction = self.RootPart.CFrame.LookVector + Vector3.yAxis / 2
+	Framework.Modules.Ragdoll.Launch(target, direction * speed, MonsterConfig.KnockbackDuration)
 end
 
 function MonsterBody.SetCrouching(self, isCrouching: boolean): boolean
@@ -248,16 +281,17 @@ function MonsterBody.Attach(self, character: Model, mode: string)
 	setHeldPhysics(character, COLLISION_GROUPS[mode], holdTrove)
 
 	local handOffset = getGripOffset(hand)
+	local carryOffset = CFrame.new(CARRY_OFFSET.Position * character:GetScale()) * CARRY_OFFSET.Rotation
 	local handCFrame = hand.CFrame * handOffset
 	local gripCFrame = if mode == "Carry"
-		then handCFrame * CARRY_OFFSET
+		then handCFrame * carryOffset
 		else (grip.CFrame.Rotation + handCFrame.Position) * getGripOffset(grip):Inverse()
 	character:PivotTo(gripCFrame * grip.CFrame:ToObjectSpace(character:GetPivot()))
 	if mode == "Carry" then
 		local weld = holdTrove:Add(Instance.new("Weld"))
 		weld.Part0 = hand
 		weld.Part1 = grip
-		weld.C0 = handOffset * CARRY_OFFSET
+		weld.C0 = handOffset * carryOffset
 		weld.Parent = hand
 	else
 		local socket = holdTrove:Add(Instance.new("BallSocketConstraint"))
@@ -470,6 +504,9 @@ function MonsterBody.Stab(self): boolean
 	if target then
 		self:Damage(target, MonsterConfig.SpikeDamage, self.RootPart.CFrame.LookVector)
 		Framework.Services.BleedOutService:Wound(target, MonsterConfig.SpikeBleedRate, MonsterConfig.SpikeBleedDuration)
+		if not self.Held then
+			self:Knock(target, MonsterConfig.SpikeKnockbackSpeed)
+		end
 		self.Connected:Fire("SpikeAttack", target)
 	end
 	return true
@@ -483,15 +520,11 @@ function MonsterBody.Attack(self): boolean
 		return false
 	end
 	self.Performed:Fire("Attack")
-	local target = self:FindTarget(Tags.Victim)
+	-- With nobody alive in reach, it hits the dead.
+	local target = self:FindTarget(Tags.Victim) or self:FindTarget(Tags.Corpse)
 	if target then
 		self:Damage(target, MonsterConfig.AttackDamage, self.RootPart.CFrame.LookVector)
-		local direction = self.RootPart.CFrame.LookVector + Vector3.yAxis / 2
-		Framework.Modules.Ragdoll.Launch(
-			target,
-			direction * MonsterConfig.KnockbackSpeed,
-			MonsterConfig.KnockbackDuration
-		)
+		self:Knock(target, MonsterConfig.KnockbackSpeed)
 		self.Connected:Fire("Attack", target)
 	end
 	return true
@@ -630,11 +663,13 @@ function MonsterBody.RunKill(self, killName: string, character: Model)
 			break
 		end
 		if hit.Effect ~= "None" and hit.Effect ~= "Stretch" then
-			Framework.Services.GoreService:Bleed(
-				character,
-				if hit.Effect == "Blood" then BLOOD_BEAT_AMOUNT else 1,
-				self.RootPart.CFrame.LookVector
-			)
+			local spray = SPRAYS[hit.Spray]
+			local direction = if spray then self.RootPart.CFrame:VectorToWorldSpace(spray) else nil
+			local amount = hit.Amount or if hit.Effect == "Blood" then BLOOD_BEAT_AMOUNT else 1
+			Framework.Services.GoreService:Bleed(character, amount, direction, hit.From)
+			if hit.Chunks then
+				Framework.Services.GoreService:Fling(character, hit.Chunks, direction or Vector3.yAxis, hit.From)
+			end
 		end
 		local piece = nil
 		if hit.Effect == "Stretch" then

@@ -17,13 +17,12 @@ local POOL_MIN_AMOUNT = 0.4
 local SPRAY_SPREAD = 0.45
 local JET_SPREAD = 0.2
 local SMEAR_DISTANCE = 1.2
-local SMEAR_WIDTH = 1.1
 
 local GoreController = {
 	Dependencies = { "ImpactController" },
 }
 
-local lastSmears: { [Model]: RaycastResult } = {}
+local lastSmears: { [Model]: Vector3 } = {}
 
 local function emitMist(part: BasePart, amount: number)
 	local emitter = Instance.new("ParticleEmitter")
@@ -48,6 +47,11 @@ local function emitMist(part: BasePart, amount: number)
 	Debris:AddItem(emitter, MIST_LIFETIME)
 end
 
+-- The whole body, so that none of the blood lands inside it.
+local function getSource(part: BasePart): Instance
+	return if part.Parent and part.Parent:IsA("Model") then part.Parent else part
+end
+
 -- direction is where the blood is knocked towards. Without one it goes every way.
 function GoreController:Bleed(part: BasePart, amount: number, duration: number, direction: Vector3?)
 	local bloodAmount = GoreConfig.Levels[GoreConfig.Level].BloodAmount * amount
@@ -59,13 +63,14 @@ function GoreController:Bleed(part: BasePart, amount: number, duration: number, 
 	emitMist(part, bloodAmount)
 	Blood.Spray(
 		part.Position,
-		if direction then direction + Vector3.yAxis * 0.3 else Vector3.yAxis,
+		if direction then direction + Vector3.yAxis * 0.2 else Vector3.yAxis,
 		math.ceil(GoreConfig.BurstDroplets * bloodAmount),
 		GoreConfig.SpraySpeed,
-		if direction then SPRAY_SPREAD else 1
+		if direction then SPRAY_SPREAD else 1,
+		getSource(part)
 	)
 	if bloodAmount >= POOL_MIN_AMOUNT then
-		Blood.Pool(part.Position, GoreConfig.PoolDiameter * bloodAmount, GoreConfig.PoolDuration)
+		Blood.Pool(part.Position, GoreConfig.PoolDiameter * bloodAmount, getSource(part))
 	end
 
 	-- An open wound goes on pumping, weaker each time, from the same side of the part as it turns.
@@ -82,11 +87,12 @@ function GoreController:Bleed(part: BasePart, amount: number, duration: number, 
 			part.CFrame:VectorToWorldSpace(localDirection),
 			math.ceil(GoreConfig.PulseDroplets * bloodAmount * pressure),
 			GoreConfig.SpraySpeed * (0.3 + 0.5 * pressure),
-			JET_SPREAD
+			JET_SPREAD,
+			getSource(part)
 		)
 	end
 	if pulseCount > 0 then
-		Blood.Pool(part.Position, GoreConfig.PoolDiameter * 0.7 * bloodAmount, GoreConfig.PoolDuration)
+		Blood.Pool(part.Position, GoreConfig.PoolDiameter * 0.7 * bloodAmount, getSource(part))
 	end
 end
 
@@ -105,21 +111,18 @@ local function updateSmears()
 	for _, tagName in { Tags.Victim, Tags.Corpse } do
 		for _, character in CollectionService:GetTagged(tagName) do
 			local part = getSmearPart(character)
-			local ground = if part then Blood.FindGround(part.Position) else nil
+			local ground = if part then Blood.FindGround(part.Position, character) else nil
 			if not ground then
 				continue
 			end
 			dragged[character] = true
 			local lastSmear = lastSmears[character]
-			local distance = if lastSmear then (ground.Position - lastSmear.Position).Magnitude else math.huge
+			local distance = if lastSmear then (ground.Position - lastSmear).Magnitude else math.huge
 			if distance < SMEAR_DISTANCE then
 				continue
 			end
-			-- Too far apart means they were moved, not dragged.
-			if lastSmear and distance < SMEAR_DISTANCE * 5 then
-				Blood.Smear(lastSmear, ground, SMEAR_WIDTH)
-			end
-			lastSmears[character] = ground
+			Blood.Smear(ground.Position + Vector3.yAxis, character)
+			lastSmears[character] = ground.Position
 		end
 	end
 	for character in lastSmears do
@@ -137,6 +140,7 @@ function GoreController:Start()
 		end
 	end)
 	if GoreConfig.Levels[GoreConfig.Level].HasStains then
+		Blood.Load()
 		RunService.Heartbeat:Connect(updateSmears)
 	end
 end

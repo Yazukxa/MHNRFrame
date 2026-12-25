@@ -4,6 +4,7 @@ local Workspace = game:GetService("Workspace")
 local Framework = require(script:FindFirstAncestor("MainModule"))
 
 local DummyConfig = Framework.Common.DummyConfig
+local SurvivorConfig = Framework.Common.SurvivorConfig
 local Tags = Framework.Common.Tags
 
 local R6_LEG_HEIGHT = 2
@@ -39,6 +40,7 @@ function DummyService:Spawn(groundCFrame: CFrame): Model?
 		Instance.new("HumanoidDescription"),
 		Enum.HumanoidRigType.R6
 	)
+	dummy:ScaleTo(SurvivorConfig.Scale)
 	local humanoid = dummy:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local rootPart = dummy:FindFirstChild("HumanoidRootPart") :: BasePart
 	dummy.Name = DummyConfig.Name
@@ -48,7 +50,9 @@ function DummyService:Spawn(groundCFrame: CFrame): Model?
 		replace(dummy, groundCFrame)
 	end)
 	dummy.Parent = Workspace
-	dummy:PivotTo(groundCFrame * CFrame.new(0, humanoid.HipHeight + rootPart.Size.Y / 2 + R6_LEG_HEIGHT, 0))
+	dummy:PivotTo(
+		groundCFrame * CFrame.new(0, humanoid.HipHeight + rootPart.Size.Y / 2 + R6_LEG_HEIGHT * SurvivorConfig.Scale, 0)
+	)
 	dummy:AddTag(Tags.Victim)
 	return dummy
 end

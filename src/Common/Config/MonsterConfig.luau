@@ -11,6 +11,9 @@ return {
 	RushSpeed = 46,
 	RushDuration = 2.5,
 	RushCooldown = 8,
+	RushHitReach = 6,
+	RushDamage = 15,
+	RushKnockbackSpeed = 65,
 
 	Reach = 9,
 	ReachAngle = 70, -- degrees to either side of where the monster is facing
@@ -19,14 +22,15 @@ return {
 	AttackDamage = 35,
 	AttackCooldown = 0.9,
 	RipHoldDuration = 0.7, -- how long a torn off limb stays in the hand
-	KnockbackSpeed = 40,
-	KnockbackDuration = 1.2,
+	KnockbackSpeed = 50,
+	KnockbackDuration = 2, -- how long whoever is hit stays limp
 
 	SpikeModelName = "HandSpike", -- a part in Server/Assets, pointing down; without one a plain spike is made
 	SpikeLength = 3,
 	SpikeGrowDuration = 0.25,
 	SpikeCooldown = 0.6,
 	SpikeDamage = 50,
+	SpikeKnockbackSpeed = 22,
 	SpikeReach = 12,
 	SpikeBleedRate = 4, -- health a second
 	SpikeBleedDuration = 10,

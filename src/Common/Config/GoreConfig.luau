@@ -10,23 +10,14 @@ return {
 	},
 
 	BloodColor = Color3.fromRGB(125, 6, 6),
-	DriedBloodColor = Color3.fromRGB(48, 8, 5),
-	DryDuration = 45,
 
 	MistTexture = "rbxasset://textures/particles/smoke_main.dds",
 	MistParticles = 10,
 	BurstDroplets = 45,
 	PulseDroplets = 12,
-	MaxDroplets = 160, -- in the air at once
-	SpraySpeed = 34,
-	DropletGravity = 90, -- studs a second, each second
+	SpraySpeed = 45,
 	PoolDiameter = 5,
-	PoolDuration = 7,
 	StumpBleedDuration = 6,
-	MaxStains = 350,
-	StainLifetime = 90,
-
-	TwitchDuration = 3, -- how long a body twitches after death
 	LimbLaunchSpeed = 25,
 	LimbsLostOnDeath = 1, -- limbs lost when a hit or a throw kills
 }

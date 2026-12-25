@@ -100,7 +100,7 @@ local function onDied(character: Model)
 		Framework.Modules.Ragdoll.SetOwner(character, nil)
 	end
 	GoreService:Bleed(character, DEATH_BLOOD_AMOUNT)
-	Framework.Modules.Ragdoll.Twitch(character, GoreConfig.TwitchDuration)
+	Framework.Modules.Ragdoll.Twitch(character, Framework.Common.RagdollConfig.TwitchDuration)
 end
 
 local function watchCharacter(character: Instance)
@@ -116,12 +116,21 @@ local function watchCharacter(character: Instance)
 	end)
 end
 
-function GoreService:Bleed(character: Model, amount: number, direction: Vector3?)
-	local part = character:FindFirstChild("UpperTorso")
+function GoreService:Bleed(character: Model, amount: number, direction: Vector3?, partName: string?)
+	local part = (if partName then character:FindFirstChild(partName) else nil)
+		or character:FindFirstChild("UpperTorso")
 		or character:FindFirstChild("Torso")
 		or character:FindFirstChild("HumanoidRootPart")
 	if part and getLevel().BloodAmount > 0 then
 		self.Client.Bled:FireAll(part, amount, 0, direction)
+	end
+end
+
+-- Throws loose chunks from a body part. Part names are Head and Torso.
+function GoreService:Fling(character: Model, count: number, direction: Vector3, partName: string?)
+	local part = character:FindFirstChild(partName or "Torso") or character:FindFirstChild("HumanoidRootPart")
+	if part and part:IsA("BasePart") and getLevel().HasDismemberment then
+		Framework.Modules.Gibs.Scatter(part.Position, direction, partName == "Head", count)
 	end
 end
 

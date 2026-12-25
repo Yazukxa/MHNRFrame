@@ -48,6 +48,7 @@ export type Shared = {
 export type Common = {
 	AdminConfig: typeof(require(script.Parent.Common.Config.AdminConfig)),
 	AnimationConfig: typeof(require(script.Parent.Common.Config.AnimationConfig)),
+	BloodConfig: typeof(require(script.Parent.Common.Config.BloodConfig)),
 	AtmosphereConfig: typeof(require(script.Parent.Common.Config.AtmosphereConfig)),
 	DataConfig: typeof(require(script.Parent.Common.Config.DataConfig)),
 	BleedOutConfig: typeof(require(script.Parent.Common.Config.BleedOutConfig)),
@@ -61,7 +62,9 @@ export type Common = {
 	MuffleConfig: typeof(require(script.Parent.Common.Config.MuffleConfig)),
 	PreloadConfig: typeof(require(script.Parent.Common.Config.PreloadConfig)),
 	SoundConfig: typeof(require(script.Parent.Common.Config.SoundConfig)),
+	RagdollConfig: typeof(require(script.Parent.Common.Config.RagdollConfig)),
 	StretchConfig: typeof(require(script.Parent.Common.Config.StretchConfig)),
+	SurvivorConfig: typeof(require(script.Parent.Common.Config.SurvivorConfig)),
 	Tags: typeof(require(script.Parent.Common.Enums.Tags)),
 	VoiceConfig: typeof(require(script.Parent.Common.Config.VoiceConfig)),
 	PlayerDataTemplate: Types.PlayerData,

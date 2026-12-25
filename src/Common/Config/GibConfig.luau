@@ -12,10 +12,10 @@ return {
 	BrokenBloodTorsos = { "TorsoBurstLower2", "TorsoBurstLowerL1", "TorsoBurstLowerR1" },
 	BloodSourceTorso = "TorsoBurstUpperL1",
 
-	ChunksPerLimb = 3,
+	ChunksPerLimb = 4,
 	LaunchSpeed = 30,
 	Lifetime = 30,
-	MaxGibs = 60,
+	MaxGibs = 90,
 	WoundDuration = 0.4,
 	BleedDuration = 6,
 }

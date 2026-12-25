@@ -12,6 +12,9 @@ return {
 		CrouchWalk = 0,
 		DragWalk = 0,
 
+		-- Everyone uses the ones above. Put Monster in front of a name, such as MonsterWalk, for a version
+		-- that only the monster uses.
+
 		-- Named after a move, these play once when the monster does it. Attack, SpikeAttack, SpikeOut,
 		-- SpikeIn, Carry, Drag, Rip, Rush and every kill in KillConfig work the same way as soon as there
 		-- is an animation with that name.

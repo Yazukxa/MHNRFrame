@@ -221,12 +221,12 @@ local function launchChunk(template: PVInstance, position: Vector3, velocity: Ve
 	end
 end
 
-function Gibs.Scatter(position: Vector3, direction: Vector3, isHead: boolean)
+function Gibs.Scatter(position: Vector3, direction: Vector3, isHead: boolean, count: number?)
 	local templates = getTemplates({ "GFX" })
 	if isHead then
 		templates = getTemplates({ "GFX", "Head" })
 	end
-	for _ = 1, GibConfig.ChunksPerLimb do
+	for _ = 1, count or GibConfig.ChunksPerLimb do
 		local template = getRandom(templates)
 		if not template then
 			return

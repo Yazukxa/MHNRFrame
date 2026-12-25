@@ -201,7 +201,8 @@ export type MonsterService = {
 }
 
 export type GoreService = {
-	Bleed: (self: GoreService, character: Model, amount: number, direction: Vector3?) -> (),
+	Bleed: (self: GoreService, character: Model, amount: number, direction: Vector3?, partName: string?) -> (),
+	Fling: (self: GoreService, character: Model, count: number, direction: Vector3, partName: string?) -> (),
 	BurstTorso: (self: GoreService, character: Model) -> boolean,
 	Halve: (self: GoreService, character: Model) -> boolean,
 	CrushHead: (self: GoreService, character: Model) -> boolean,

@@ -6,10 +6,12 @@ local Framework = require(script:FindFirstAncestor("MainModule"))
 local Types = require(script:FindFirstAncestor("MainModule").Types)
 
 local MonsterConfig = Framework.Common.MonsterConfig
+local SurvivorConfig = Framework.Common.SurvivorConfig
 local Tags = Framework.Common.Tags
 
 local MONSTER_ATTRIBUTE = "IsMonster"
 local MODEL_ATTRIBUTE = "IsMonsterModel"
+local APPEARANCE_TIMEOUT = 10
 local MONSTER_GROUP = "Monster"
 local HELD_GROUP = "MonsterHeld"
 local DRAGGED_GROUP = "MonsterDragged"
@@ -139,6 +141,18 @@ local function removeBody(player: Player, character: Model)
 	end
 end
 
+local function makeSurvivor(player: Player, character: Model)
+	character:AddTag(Tags.Victim)
+	-- Clothes and hair that arrive after the change would keep their full size.
+	local deadline = os.clock() + APPEARANCE_TIMEOUT
+	while not player:HasAppearanceLoaded() and os.clock() < deadline do
+		task.wait()
+	end
+	if character.Parent and not character:HasTag(Tags.Monster) then
+		character:ScaleTo(SurvivorConfig.Scale)
+	end
+end
+
 local function onCharacterAdded(character: Model, player: Player, trove: Types.Trove)
 	character:WaitForChild("Humanoid")
 	character:WaitForChild("HumanoidRootPart")
@@ -149,7 +163,7 @@ local function onCharacterAdded(character: Model, player: Player, trove: Types.T
 		removeBody(player, character)
 	end)
 	if not MonsterService:IsMonster(player) then
-		character:AddTag(Tags.Victim)
+		makeSurvivor(player, character)
 	elseif not bodies[player] then
 		becomeMonster(player, character)
 	end

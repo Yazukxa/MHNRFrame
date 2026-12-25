@@ -1,4 +1,3 @@
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -9,32 +8,15 @@ local Framework = require(script:FindFirstAncestor("MainModule"))
 local GoreConfig = Framework.Common.GoreConfig
 local ImpactConfig = Framework.Common.ImpactConfig
 
--- What violence does to this player's own view: shake, blood in the eyes, and failing sight while they bleed out.
+-- What violence does to this player's own view: blood in the eyes, and failing sight while they bleed out.
 local ImpactController = {}
 
-local SHAKE_BINDING = "ImpactShake"
 local DOWNED_ATTRIBUTE = "IsBleedingOut"
 local ENDS_AT_ATTRIBUTE = "BleedOutEndsAt"
 
-local trauma = 0
 local screenGui: ScreenGui? = nil
 local colorCorrection: ColorCorrectionEffect? = nil
 local blur: BlurEffect? = nil
-
-local function updateShake(deltaTime: number)
-	trauma = math.max(0, trauma - ImpactConfig.ShakeDecay * deltaTime)
-	local camera = Workspace.CurrentCamera
-	if trauma <= 0 or not camera or GuiService.ReducedMotionEnabled then
-		return
-	end
-	local strength = trauma * trauma * math.rad(ImpactConfig.ShakeAngle)
-	local time = os.clock() * ImpactConfig.ShakeSpeed
-	camera.CFrame *= CFrame.Angles(
-		math.noise(time, 0) * strength,
-		math.noise(0, time) * strength,
-		math.noise(time, time) * strength
-	)
-end
 
 local function addScreenDrop(parent: ScreenGui)
 	local size = 0.008 + math.random() ^ 2 * 0.05
@@ -103,9 +85,6 @@ function ImpactController:Hit(position: Vector3, strength: number)
 		return
 	end
 	local distance = (camera.CFrame.Position - position).Magnitude
-	local closeness = math.clamp(1 - distance / ImpactConfig.ShakeDistance, 0, 1)
-	trauma = math.min(1, trauma + strength * closeness * ImpactConfig.ShakePerHit)
-
 	-- The camera trails behind its own character, so their distance counts too.
 	local character = Players.LocalPlayer.Character
 	local ownDistance = if character then (character:GetPivot().Position - position).Magnitude else math.huge
@@ -138,7 +117,6 @@ function ImpactController:Start()
 	newBlur.Parent = Workspace.CurrentCamera
 	blur = newBlur
 
-	RunService:BindToRenderStep(SHAKE_BINDING, Enum.RenderPriority.Camera.Value + 1, updateShake)
 	RunService.Heartbeat:Connect(updateVision)
 end
 
