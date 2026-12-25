@@ -17,6 +17,7 @@ local FLARE_SLOW = "Flare"
 local UPDATE_INTERVAL = 0.15
 local GROUND_DISTANCE = 8
 local TRAP_HEIGHT = 7 -- the monster's root is this far above the ground at most
+local TRAPPED_FOOT_OFFSET = CFrame.new(-0.7, 0, -0.6)
 local FLARE_LIGHT_COLOR = Color3.fromRGB(255, 72, 48)
 local FIRE_TEXTURE = "rbxasset://textures/particles/fire_main.dds"
 local SMOKE_TEXTURE = "rbxasset://textures/particles/smoke_main.dds"
@@ -418,8 +419,13 @@ local function updateTraps(now: number)
 		end
 		table.remove(traps, index)
 		body.RootPart.AssemblyLinearVelocity = Vector3.zero
+		-- The Trapped animation has the left foot in it.
+		local foot = body.RootPart.CFrame * TRAPPED_FOOT_OFFSET
+		trap.Item:PivotTo(
+			trap.Item:GetPivot() + Vector3.new(foot.X - trap.Position.X, 0, foot.Z - trap.Position.Z)
+		)
 		playSound("TrapSnap", body.Character)
-		Framework.Services.GoreService:Bleed(body.Character, 0.6, Vector3.yAxis, "Right Leg")
+		Framework.Services.GoreService:Bleed(body.Character, 0.6, Vector3.yAxis, "Left Leg")
 		task.delay(ITEMS.BearTrap.StunDuration, function()
 			trap.Item:Destroy()
 		end)

@@ -66,7 +66,16 @@ function SoundEffectService:Play(cueName: string, target: Model | BasePart)
 end
 
 function SoundEffectService:PlayMove(character: Model, moveName: string)
-	playAll(getCues(SoundConfig.Moves, moveName), character)
+	local cueNames = getCues(SoundConfig.Moves, moveName)
+	if not cueNames then
+		return
+	end
+	local isSilent = character:GetAttribute("IsSilent")
+	for _, cueName in cueNames do
+		if not (isSilent and SoundConfig.Silenced[cueName]) then
+			self:Play(cueName, character)
+		end
+	end
 end
 
 function SoundEffectService:PlayHit(character: Model, moveName: string)

@@ -132,6 +132,22 @@ local function onDownedChanged(victim: Victim)
 	end)
 end
 
+-- Nailed to a wall or floor, and too weak to scream.
+local function onPinnedChanged(victim: Victim)
+	local character = victim.Character
+	if not character:GetAttribute("IsPinned") or not isAlive(victim) then
+		return
+	end
+	cry(victim, "VictimAgony", true)
+	Framework.Controllers.SoundEffectController:Repeat(SoundConfig.Intervals.PinnedGroan, function()
+		if not character:GetAttribute("IsPinned") or not isAlive(victim) then
+			return false
+		end
+		cry(victim, if math.random() < 0.7 then "VictimGroan" else "VictimGasp")
+		return true
+	end)
+end
+
 -- Out of breath, but only once they have been running for a moment.
 local function onRunningChanged(victim: Victim)
 	local character = victim.Character
@@ -250,6 +266,9 @@ local function watch(character: Instance)
 	end)
 	character:GetAttributeChangedSignal("IsMuffled"):Connect(function()
 		onMuffledChanged(victim)
+	end)
+	character:GetAttributeChangedSignal("IsPinned"):Connect(function()
+		onPinnedChanged(victim)
 	end)
 	character:GetAttributeChangedSignal("IsRunning"):Connect(function()
 		onRunningChanged(victim)

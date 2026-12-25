@@ -19,12 +19,14 @@ local SHAKE_ANIMATION_GAP = 0.6
 
 type Slot = { Name: string, Pose: string, Offset: CFrame }
 
--- Where riders hang on, from the middle of the monster's torso at normal size, filled in this order.
+-- Where riders hang on, in studs from the middle of a monster's torso at SLOT_SCALE, filled in this order.
+-- The Cling animations are made to fit these.
+local SLOT_SCALE = 1.35
 local SLOTS: { Slot } = {
-	{ Name = "Eyes", Pose = "ClingEyes", Offset = CFrame.new(0, 1.3, 1) },
-	{ Name = "Back", Pose = "Cling", Offset = CFrame.new(0.4, -0.7, 1.15) },
-	{ Name = "LeftSide", Pose = "Cling", Offset = CFrame.new(-1.5, -1.3, 0.2) * CFrame.Angles(0, math.rad(-90), 0) },
-	{ Name = "RightSide", Pose = "Cling", Offset = CFrame.new(1.5, -1.3, 0.2) * CFrame.Angles(0, math.rad(90), 0) },
+	{ Name = "Eyes", Pose = "ClingEyes", Offset = CFrame.new(0, 2, 1.1) },
+	{ Name = "Back", Pose = "Cling", Offset = CFrame.new(0, 0, 1.1) },
+	{ Name = "LeftSide", Pose = "Cling", Offset = CFrame.new(-1.775, -1.75, 0) * CFrame.Angles(0, math.rad(-90), 0) },
+	{ Name = "RightSide", Pose = "Cling", Offset = CFrame.new(1.775, -1.75, 0) * CFrame.Angles(0, math.rad(90), 0) },
 }
 
 type Rider = {
@@ -113,7 +115,7 @@ local function attach(rider: Rider, torso: BasePart, rootPart: BasePart)
 	Framework.Modules.CarriedPhysics.Apply(character, CARRIED_GROUP, trove)
 
 	local slotOffset = rider.Slot.Offset
-	local offset = CFrame.new(slotOffset.Position * body.Character:GetScale()) * slotOffset.Rotation
+	local offset = CFrame.new(slotOffset.Position * body.Character:GetScale() / SLOT_SCALE) * slotOffset.Rotation
 	character:PivotTo(torso.CFrame * offset * rootPart.CFrame:ToObjectSpace(character:GetPivot()))
 	local weld = trove:Add(Instance.new("Weld"))
 	weld.Name = "RiderWeld"
