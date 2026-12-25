@@ -12,6 +12,7 @@ local MUFFLED_ATTRIBUTE = "IsMuffled"
 local MUFFLING_ATTRIBUTE = "IsMuffling"
 local RAGDOLL_ATTRIBUTE = "IsRagdolled"
 local HELD_ATTRIBUTE = "HeldMode"
+local SPEED_ATTRIBUTE = "SpeedMultiplier"
 -- The parts of a standing character that bump into things, for R15 and R6.
 local SOLID_PARTS = { "HumanoidRootPart", "Head", "UpperTorso", "LowerTorso", "Torso" }
 local TURN_RESPONSIVENESS = 50
@@ -96,6 +97,13 @@ local function setForNow(humanoid: any, propertyName: string, value: any, trove:
 	end)
 end
 
+local function setAttributeForNow(character: Model, attributeName: string, value: any, trove: Types.Trove)
+	character:SetAttribute(attributeName, value)
+	trove:Add(function()
+		character:SetAttribute(attributeName, nil)
+	end)
+end
+
 local function stopColliding(holder: Model, victim: Model, trove: Types.Trove)
 	for _, holderPartName in SOLID_PARTS do
 		for _, victimPartName in SOLID_PARTS do
@@ -140,8 +148,8 @@ local function standBehind(holder: Model, victim: Model, trove: Types.Trove)
 
 	local holderHumanoid = holder:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local victimHumanoid = victim:FindFirstChildOfClass("Humanoid") :: Humanoid
-	setForNow(holderHumanoid, "WalkSpeed", 0, trove)
-	setForNow(victimHumanoid, "WalkSpeed", victimHumanoid.WalkSpeed * MuffleConfig.VictimSpeedMultiplier, trove)
+	setAttributeForNow(holder, SPEED_ATTRIBUTE, 0, trove)
+	setAttributeForNow(victim, SPEED_ATTRIBUTE, MuffleConfig.VictimSpeedMultiplier, trove)
 	for _, humanoid in { holderHumanoid, victimHumanoid } do
 		setForNow(humanoid, "JumpHeight", 0, trove)
 		setForNow(humanoid, "JumpPower", 0, trove)
@@ -160,13 +168,6 @@ local function playAnimation(character: Model, animationName: string, trove: Typ
 	AnimationChanged:FireAll(character, animationName, true)
 	trove:Add(function()
 		AnimationChanged:FireAll(character, animationName, false)
-	end)
-end
-
-local function setAttributeForNow(character: Model, attributeName: string, trove: Types.Trove)
-	character:SetAttribute(attributeName, true)
-	trove:Add(function()
-		character:SetAttribute(attributeName, nil)
 	end)
 end
 
@@ -195,8 +196,8 @@ function MuffleService:Muffle(player: Player): boolean
 
 	local trove = Framework.Trove.new()
 	muffles[player] = { Holder = holder, Victim = victim, Trove = trove, StruggleCount = 0, LastStruggleAt = 0 }
-	setAttributeForNow(holder, MUFFLING_ATTRIBUTE, trove)
-	setAttributeForNow(victim, MUFFLED_ATTRIBUTE, trove)
+	setAttributeForNow(holder, MUFFLING_ATTRIBUTE, true, trove)
+	setAttributeForNow(victim, MUFFLED_ATTRIBUTE, true, trove)
 	-- Someone lying on the floor or in the monster's hand is not standing to be held from behind.
 	if not victim:GetAttribute(RAGDOLL_ATTRIBUTE) then
 		standBehind(holder, victim, trove)
@@ -212,11 +213,7 @@ function MuffleService:Muffle(player: Player): boolean
 		trove:Connect(character:GetAttributeChangedSignal(HELD_ATTRIBUTE), stop)
 	end
 	trove:Connect(RunService.Heartbeat, function()
-		if
-			not isAlive(holder)
-			or not isAlive(victim)
-			or getDistance(holder, victim) > MuffleConfig.BreakDistance
-		then
+		if not isAlive(holder) or not isAlive(victim) or getDistance(holder, victim) > MuffleConfig.BreakDistance then
 			stop()
 		end
 	end)
