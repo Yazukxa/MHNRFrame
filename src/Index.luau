@@ -56,6 +56,7 @@ export type Common = {
 	BloodConfig: typeof(require(script.Parent.Common.Config.BloodConfig)),
 	AtmosphereConfig: typeof(require(script.Parent.Common.Config.AtmosphereConfig)),
 	CameraConfig: typeof(require(script.Parent.Common.Config.CameraConfig)),
+	ChatConfig: typeof(require(script.Parent.Common.Config.ChatConfig)),
 	DataConfig: typeof(require(script.Parent.Common.Config.DataConfig)),
 	BleedOutConfig: typeof(require(script.Parent.Common.Config.BleedOutConfig)),
 	DummyConfig: typeof(require(script.Parent.Common.Config.DummyConfig)),
