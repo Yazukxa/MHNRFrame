@@ -586,6 +586,34 @@ A part named `HandSpike` in `Server/Assets`, pointing down, replaces the plain s
 
 `Common/Config/GibConfig` names the gib pack and says how it is laid out. It is looked for in `Server/Assets`, then in Workspace, and moved out of Workspace when the game starts. Scripts in it are removed. A lost limb leaves a stump from `Limbs`, a lost head becomes one from `Head`, some kills open the torso with one from `Torso`, and chunks from `GFX` fly off. The pack fits R6 bodies; an R15 one still loses limbs, but gets no stump or torn torso.
 
+## Voice
+
+Players' voices go through `VoiceService`, which changes them while something is happening to the speaker:
+
+| Effect | When | Sounds |
+| --- | --- | --- |
+| `Monster` | they are the monster | deep, rough and carries further |
+| `Held` | the monster is carrying or dragging them | shaky |
+| `BleedingOut` | the character has the attribute `IsBleedingOut` | weak, and only heard close by |
+| `Muffled` | a hand is over their mouth | hardly any words, and only heard right next to them |
+| `Dead` | they are dead, until they respawn | silent |
+
+`Common/Config/VoiceConfig` has the settings of each. An effect turns on with a character attribute, so a new one only needs an entry there with the attribute's name. For anything that is not an attribute:
+
+```lua
+Framework.Services.VoiceService:SetEffect(player, "Muffled", true)
+```
+
+To hear one alone, run `testVoice me Monster` in the console (**F2**) and talk; `testVoice me Monster false` turns it off.
+
+It takes over from Roblox's default voice, so `VoiceChatService.EnableDefaultVoice` is turned off. `VoiceChatService.UseAudioApi` has to be `Enabled`. The place needs voice chat switched on under **Experience Settings > Communication**, and only players Roblox lets use voice can talk.
+
+## Covering someone's mouth
+
+Hold **F** (D-pad up) near another player to put a hand over their mouth, and let go to stop. The holder is pulled along behind the victim, who walks slower and breaks free by pressing jump ten times. It also ends if either is grabbed, knocked down or killed. The monster covers the mouth of whoever it is carrying or dragging. Works on test dummies.
+
+`Common/Config/MuffleConfig` has the reach, speeds and struggle. The animations are `MuffleHold` and `Muffled`, found the same way as the monster's. While it lasts, the characters have the attributes `IsMuffling` and `IsMuffled`.
+
 ## Getting it into a place
 
 - **Rojo**: `rojo serve`, then Connect in the Studio plugin. The Rojo version in `aftman.toml` has to match the plugin.

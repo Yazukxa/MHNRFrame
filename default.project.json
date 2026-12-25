@@ -10,6 +10,12 @@
 			"Loader": {
 				"$path": "loader/Loader.server.luau"
 			}
+		},
+		"VoiceChatService": {
+			"$properties": {
+				"EnableDefaultVoice": false,
+				"UseAudioApi": "Enabled"
+			}
 		}
 	}
 }
