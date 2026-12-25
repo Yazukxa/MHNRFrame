@@ -61,6 +61,7 @@ export type Common = {
 	MuffleConfig: typeof(require(script.Parent.Common.Config.MuffleConfig)),
 	PreloadConfig: typeof(require(script.Parent.Common.Config.PreloadConfig)),
 	SoundConfig: typeof(require(script.Parent.Common.Config.SoundConfig)),
+	StretchConfig: typeof(require(script.Parent.Common.Config.StretchConfig)),
 	Tags: typeof(require(script.Parent.Common.Enums.Tags)),
 	VoiceConfig: typeof(require(script.Parent.Common.Config.VoiceConfig)),
 	PlayerDataTemplate: Types.PlayerData,

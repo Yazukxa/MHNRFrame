@@ -3,9 +3,11 @@
 --
 -- From:    "Held" for someone in the monster's hand, "Downed" for someone bleeding out in reach
 -- IsSpike: whether it is used with the hand spike out or away
--- Hits:    what happens and when, in seconds from the start. The first hit is what kills them.
+-- Hits:    what happens and when, in seconds from the start. The first hit is what kills them,
+--          unless it is a Stretch.
 -- Effects: LeftArm, RightArm, LeftLeg, RightLeg and Head come off. CrushHead ruins the head where it is,
---          Torso tears it open, Halve takes the lower half away, None leaves no wound, and Blood
+--          Torso tears it open, Halve takes the lower half away, Stretch pulls the legs away on a sheet of
+--          flesh until the next hit; let go before that and they live. None leaves no wound, and Blood
 --          only draws more blood, for a blade coming back out or a second blow.
 -- HeldUntil: on a hit that takes a piece off, when the monster lets go of it, in seconds from the start
 return {
@@ -51,6 +53,15 @@ return {
 			Hits = {
 				{ Time = 0.8, Effect = "Torso" },
 				{ Time = 1.6, Effect = "Blood" },
+			},
+		},
+		CheesePull = {
+			From = "Held",
+			IsSpike = false,
+			Duration = 3,
+			Hits = {
+				{ Time = 0.6, Effect = "Stretch" },
+				{ Time = 2.2, Effect = "Halve" },
 			},
 		},
 		Dismantle = {

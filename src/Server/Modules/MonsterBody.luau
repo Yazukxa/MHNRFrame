@@ -15,7 +15,7 @@ local MonsterBody = {}
 MonsterBody.__index = MonsterBody
 
 local HAND_NAMES = { "RightHand", "Right Arm" }
-local SPIKE_ARM_NAMES = { "LeftHand", "Left Arm" }
+local LEFT_HAND_NAMES = { "LeftHand", "Left Arm" }
 local TORSO_NAMES = { "UpperTorso", "Torso" }
 local FOOT_NAMES = { "RightFoot", "Right Leg", "LeftFoot", "Left Leg" }
 -- A landing is an upward jolt, or coming to rest, with ground this close below.
@@ -497,9 +497,30 @@ function MonsterBody.Attack(self): boolean
 	return true
 end
 
+-- Pulls whoever is held apart between both hands. Letting go of them ends it too, and then they live.
+function MonsterBody.Stretch(self, character: Model): Types.Trove?
+	local arm = findPart(self.Character, LEFT_HAND_NAMES)
+	local held = self.Held
+	if not arm or not held then
+		return nil
+	end
+	local stretch = Framework.Modules.BodyStretch.Start(character, arm, getGripOffset(arm))
+	return if stretch then held.Trove:Add(stretch) else nil
+end
+
+function MonsterBody.Snap(self, character: Model, stretch: Types.Trove)
+	local humanoid = getHumanoid(character)
+	if humanoid then
+		humanoid.Health = 0
+	end
+	if self.Held then
+		self.Held.Trove:Remove(stretch)
+	end
+end
+
 -- Hangs a torn off piece from the end of the left arm, so it swings as the monster moves.
 function MonsterBody.HoldPiece(self, piece: BasePart, duration: number)
-	local arm = findPart(self.Character, SPIKE_ARM_NAMES)
+	local arm = findPart(self.Character, LEFT_HAND_NAMES)
 	if not arm then
 		return
 	end
@@ -565,12 +586,17 @@ function MonsterBody.PickKill(self, from: string, character: Model): string?
 		if kill.From ~= from or kill.IsSpike ~= (self.Spike ~= nil) then
 			continue
 		end
-		local needsHead, needsTorso = false, false
+		local needsHead, needsTorso, isStretch = false, false, false
 		for _, hit in kill.Hits do
 			needsHead = needsHead or hit.Effect == "Head" or hit.Effect == "CrushHead"
+			isStretch = isStretch or hit.Effect == "Stretch"
 			needsTorso = needsTorso or hit.Effect == "Torso" or hit.Effect == "Halve"
 		end
-		if (needsHead and not hasHead) or (needsTorso and character:GetAttribute("IsTorsoBurst")) then
+		if
+			(needsHead and not hasHead)
+			or (needsTorso and character:GetAttribute("IsTorsoBurst"))
+			or (isStretch and not Framework.Modules.BodyStretch.CanStretch(character))
+		then
 			continue
 		end
 		if killName == self.LastKillName then
@@ -589,6 +615,7 @@ function MonsterBody.RunKill(self, killName: string, character: Model)
 	local kill = KillConfig.Kills[killName]
 	local isHeld = self.Held ~= nil
 	local elapsedTime = 0
+	local stretch: Types.Trove? = nil
 
 	local function canContinue(): boolean
 		return self.Humanoid.Health > 0
@@ -602,14 +629,23 @@ function MonsterBody.RunKill(self, killName: string, character: Model)
 		if not canContinue() then
 			break
 		end
-		if hit.Effect ~= "None" then
+		if hit.Effect ~= "None" and hit.Effect ~= "Stretch" then
 			Framework.Services.GoreService:Bleed(
 				character,
 				if hit.Effect == "Blood" then BLOOD_BEAT_AMOUNT else 1,
 				self.RootPart.CFrame.LookVector
 			)
 		end
-		local piece = self:ApplyKillEffect(character, hit.Effect)
+		local piece = nil
+		if hit.Effect == "Stretch" then
+			stretch = self:Stretch(character)
+		else
+			if stretch then
+				self:Snap(character, stretch)
+				stretch = nil
+			end
+			piece = self:ApplyKillEffect(character, hit.Effect)
+		end
 		self.Connected:Fire(killName, character)
 		if piece and hit.HeldUntil then
 			self:HoldPiece(piece, hit.HeldUntil - hit.Time)

@@ -574,6 +574,8 @@ Deal damage through `Framework.Services.BleedOutService:Damage(character, amount
 
 `Common/Config/KillConfig` lists every kill: who it works on, whether it needs the spike, how long it takes, and what happens at which moment. The first hit is the one that kills. Copy an entry to add one. `HeldUntil` on a hit hangs the torn off piece from the left hand until then, and the effect `Blood` draws more blood without a new wound.
 
+`CheesePull` stretches the victim between both hands until they snap. Letting go (**G**) before that leaves them alive, slower and with a stretched waist. `Common/Config/StretchConfig` has the numbers, and the character has the attribute `IsStretching` while pulled and `IsStretched` afterwards.
+
 A part named `HandSpike` in `Server/Assets`, pointing down, replaces the plain spike.
 
 ### Animations
