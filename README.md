@@ -620,6 +620,14 @@ A night in the forest, made on each player's own screen while the game runs. It 
 
 `atmosphere false` in the console turns it off for everyone, and `atmosphere true` turns it back on. `Common/Config/AtmosphereConfig` has a switch for each part and every number. To light the map by hand, set `HasLighting` to `false` and the rest keeps working.
 
+### Seeing someone die
+
+A survivor who sees a death goes into shock for about seven seconds: blurred sight, drained colour, dark edges, deadened hearing, a pounding heart and panicked breathing. The closer it was, the worse it is. A death close behind them counts for less, and one behind a wall not at all. The monster is never shocked. The camera does not move.
+
+To see it alone, stay a survivor, run `spawnDummy`, then `killDummies`, and close the console. `Common/Config/ShockConfig` has the settings.
+
+### Tags for the map
+
 Two tags are for the map. Add them in Studio's Properties window:
 
 | Tag | On | What it does |

@@ -57,6 +57,20 @@ function DummyService:Spawn(groundCFrame: CFrame): Model?
 	return dummy
 end
 
+-- Bursts their heads. They come back as they do after any death.
+function DummyService:Kill()
+	for dummy in table.clone(dummies) do
+		local humanoid = dummy:FindFirstChildOfClass("Humanoid")
+		if humanoid and humanoid.Health > 0 then
+			humanoid.Health = 0
+			-- The living keep their heads, so this waits for the death to go through.
+			task.defer(function()
+				Framework.Services.GoreService:CrushHead(dummy)
+			end)
+		end
+	end
+end
+
 function DummyService:Clear(): number
 	local count = countDummies()
 	for dummy in dummies do

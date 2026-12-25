@@ -236,6 +236,7 @@ export type MuffleService = {
 
 export type DummyService = {
 	Spawn: (self: DummyService, groundCFrame: CFrame) -> Model?,
+	Kill: (self: DummyService) -> (),
 	Clear: (self: DummyService) -> number,
 }
 
