@@ -1,5 +1,6 @@
 local AnimationClipProvider = game:GetService("AnimationClipProvider")
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
@@ -38,7 +39,13 @@ end
 
 local function loadAnimations()
 	local clips = Framework.Assets.Animations:FindFirstChild(CLIPS_NAME)
-	for animationName, assetId in MonsterAnimationConfig.AssetIds do
+	local assetIds: { [string]: number } = table.clone(MonsterAnimationConfig.AssetIds) :: any
+	if clips then
+		for _, clip in clips:GetChildren() do
+			assetIds[clip.Name] = assetIds[clip.Name] or 0
+		end
+	end
+	for animationName, assetId in assetIds do
 		local animationId = getAnimationId(animationName, assetId, clips)
 		if not animationId then
 			warn(`The monster's {animationName} animation has no asset id in MonsterAnimationConfig`)
@@ -107,8 +114,21 @@ local function animate(character: Model, trove: Types.Trove)
 	end)
 end
 
+local function onActionPerformed(actionName: string)
+	local character = Players.LocalPlayer.Character
+	local animation = animations[actionName]
+	if character and animation and character:HasTag(Tags.Monster) then
+		AnimationHandler.Play(character, animation, {
+			Looped = false,
+			FadeTime = MonsterAnimationConfig.FadeTime,
+			Priority = Enum.AnimationPriority.Action,
+		})
+	end
+end
+
 function MonsterAnimationController:Start()
 	loadAnimations()
+	Framework.Server.MonsterService.ActionPerformed:Connect(onActionPerformed)
 	Framework.OnCharacterAdded(function(character: Model, _, trove: Types.Trove)
 		if character:HasTag(Tags.Monster) then
 			animate(character, trove)

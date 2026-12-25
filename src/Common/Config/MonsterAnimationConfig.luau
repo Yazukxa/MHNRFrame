@@ -11,6 +11,10 @@ return {
 		CrouchIdle = 0,
 		CrouchWalk = 0,
 		DragWalk = 0,
+
+		-- Named after what the monster does, these play once when it does it. Attack, Carry, Drag,
+		-- Release, Rip and Rush work the same way as soon as there is an animation with that name.
+		Throw = 0,
 	},
 	RigName = "AnimationRig", -- in Workspace, with the animations in its AnimSaves
 

@@ -555,7 +555,7 @@ Framework.Services.DummyService:Spawn(CFrame.new(0, 0, 0))
 
 ### Animations
 
-`Common/Config/MonsterAnimationConfig` lists the monster's animations: `Idle`, `Walk`, `Run` (the burst of speed), `Jump`, `Fall`, `Landing`, `CrouchIdle`, `CrouchWalk` and `DragWalk`. Publish each one from the account or group that owns the game, then put its asset id there. Until then, Studio plays the copies saved in `Workspace.AnimationRig`; a live game cannot.
+`Common/Config/MonsterAnimationConfig` lists the monster's animations: `Idle`, `Walk`, `Run` (the burst of speed), `Jump`, `Fall`, `Landing`, `CrouchIdle`, `CrouchWalk` and `DragWalk`, plus `Throw`. An animation named after another action (`Attack`, `Carry`, `Drag`, `Release`, `Rip` or `Rush`) plays when the monster does it. Publish each one from the account or group that owns the game, then put its asset id there. Until then, Studio plays the copies saved in `Workspace.AnimationRig`; a live game cannot.
 
 ### Gore
 

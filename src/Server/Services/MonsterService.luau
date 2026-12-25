@@ -17,6 +17,7 @@ local DRAGGED_GROUP = "MonsterDragged"
 local MonsterService = {
 	Client = {
 		ActionRequested = Framework.RemoteSignal(),
+		ActionPerformed = Framework.RemoteSignal(),
 	},
 }
 
@@ -29,30 +30,30 @@ local function getDirection(body: Types.MonsterBody, value: any): Vector3
 	return body.RootPart.CFrame.LookVector
 end
 
-local ACTIONS: { [string]: (body: Types.MonsterBody, value: any) -> () } = {
+local ACTIONS: { [string]: (body: Types.MonsterBody, value: any) -> boolean } = {
 	Carry = function(body)
-		body:Grab("Carry")
+		return body:Grab("Carry")
 	end,
 	Drag = function(body)
-		body:Grab("Drag")
+		return body:Grab("Drag")
 	end,
 	Release = function(body)
-		body:Release()
+		return body:Release()
 	end,
 	Throw = function(body, value)
-		body:Throw(getDirection(body, value))
+		return body:Throw(getDirection(body, value))
 	end,
 	Rip = function(body)
-		body:Rip()
+		return body:Rip()
 	end,
 	Attack = function(body)
-		body:Attack()
+		return body:Attack()
 	end,
 	Rush = function(body)
-		body:Rush()
+		return body:Rush()
 	end,
 	Crouch = function(body)
-		body:SetCrouching(not body.IsCrouching)
+		return body:SetCrouching(not body.IsCrouching)
 	end,
 }
 
@@ -143,8 +144,8 @@ end
 local function onActionRequested(player: Player, actionName: any, value: any)
 	local body = bodies[player]
 	local action = if typeof(actionName) == "string" then ACTIONS[actionName] else nil
-	if body and action then
-		action(body, value)
+	if body and action and action(body, value) then
+		MonsterService.Client.ActionPerformed:Fire(player, actionName)
 	end
 end
 

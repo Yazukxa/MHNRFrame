@@ -69,6 +69,7 @@ export type Server = {
 	},
 	MonsterService: {
 		ActionRequested: Types.ClientRemoteSignal<string, Vector3?>,
+		ActionPerformed: Types.ClientRemoteSignal<string>,
 	},
 	VFXService: {
 		Played: Types.ClientRemoteSignal<string, Types.VFXTarget, Types.VFXOptions?>,
