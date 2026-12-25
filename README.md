@@ -539,7 +539,9 @@ A player is the monster. An admin can try it from the console (**F2**):
 | E | X | pick up and carry; while dragging, switch to carrying |
 | Q | Y | grab by the leg and drag; while carrying, switch to dragging |
 | Right mouse | L2 | throw whoever is held where the camera looks |
-| R | R1 | tear a limb off whoever is held |
+| R | R1 | tear a limb off whoever is held; they bleed out from it |
+| V | D-pad right | kill whoever is held, or whoever is bleeding out in front, with a random kill move |
+| T | D-pad left | grow the left hand into a spike, or put it away |
 | G | B | let go |
 | Left Shift | L3 | burst of speed |
 | C | D-pad down | crouch, on and off |
@@ -553,15 +555,36 @@ Framework.Services.DummyService:Spawn(CFrame.new(0, 0, 0))
 
 `Server/Modules/MonsterBody` holds the abilities and only knows about a character, so an AI can use the same ones: `MonsterBody.new(rig)`, then `:Grab("Drag")`, `:Throw(direction)` and the rest.
 
+### Ragdolls
+
+`Server/Modules/Ragdoll` works on any character, R6 or R15.
+
+```lua
+Framework.Modules.Ragdoll.EnableFor(character, 2) -- limp, then gets up
+Framework.Modules.Ragdoll.Launch(character, Vector3.new(0, 60, 0), 2)
+```
+
+### Bleeding out
+
+A hit that takes a victim's last health puts them down instead of killing them. They have 30 seconds, less for each lost limb, and another player can hold the prompt on them to stop the bleeding. Hitting someone who is down, or one hit far past their health, kills. Spike wounds also bleed for a while. `Common/Config/BleedOutConfig` has the numbers.
+
+Deal damage through `Framework.Services.BleedOutService:Damage(character, amount)` to get this. A character has the attributes `IsBleedingOut` and `BleedOutEndsAt` while down, for UI.
+
+### Kill moves
+
+`Common/Config/KillConfig` lists every kill: who it works on, whether it needs the spike, how long it takes, and what happens at which moment. Copy an entry to add one.
+
+A part named `HandSpike` in `Server/Assets`, pointing down, replaces the plain spike.
+
 ### Animations
 
-`Common/Config/MonsterAnimationConfig` lists the monster's animations: `Idle`, `Walk`, `Run` (the burst of speed), `Jump`, `Fall`, `Landing`, `CrouchIdle`, `CrouchWalk` and `DragWalk`, plus `Throw`. An animation named after another action (`Attack`, `Carry`, `Drag`, `Release`, `Rip` or `Rush`) plays when the monster does it. Publish each one from the account or group that owns the game, then put its asset id there. Until then, Studio plays the copies saved in `Workspace.AnimationRig`; a live game cannot.
+`Common/Config/MonsterAnimationConfig` lists the monster's animations: `Idle`, `Walk`, `Run` (the burst of speed), `Jump`, `Fall`, `Landing`, `CrouchIdle`, `CrouchWalk` and `DragWalk`, plus `Throw`. An animation named after another move (`Attack`, `SpikeAttack`, `SpikeOut`, `SpikeIn`, `Carry`, `Drag`, `Rip`, `Rush` or any kill in `KillConfig`) plays when the monster does it, and `CarryHold` and `DragHold` loop while it holds someone. `Assets/Animations/MonsterDefaults` fills in for any the rig does not have. Publish each one from the account or group that owns the game, then put its asset id there. Until then, Studio plays the copies saved in `Workspace.AnimationRig`; a live game cannot.
 
 ### Gore
 
 `Common/Config/GoreConfig` sets the `Level`: `Full`, `Light` (a little blood, nothing comes off) or `Off`. Full needs an 18+ rating on Roblox.
 
-`Common/Config/GibConfig` names the gib pack and says how it is laid out. It is looked for in `Server/Assets`, then in Workspace, and moved out of Workspace when the game starts. Scripts in it are removed. A lost limb leaves a stump from `Limbs`, a lost head becomes one from `Head`, a killing hit or throw opens the torso with one from `Torso`, and chunks from `GFX` fly off. The pack fits R6 bodies; an R15 one still loses limbs, but gets no stump or torn torso.
+`Common/Config/GibConfig` names the gib pack and says how it is laid out. It is looked for in `Server/Assets`, then in Workspace, and moved out of Workspace when the game starts. Scripts in it are removed. A lost limb leaves a stump from `Limbs`, a lost head becomes one from `Head`, some kills open the torso with one from `Torso`, and chunks from `GFX` fly off. The pack fits R6 bodies; an R15 one still loses limbs, but gets no stump or torn torso.
 
 ## Getting it into a place
 

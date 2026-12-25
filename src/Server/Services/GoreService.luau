@@ -16,6 +16,7 @@ local LIMBS: { [string]: { string } } = {
 }
 
 local BURST_ATTRIBUTE = "IsTorsoBurst"
+local CRUSHED_ATTRIBUTE = "IsHeadCrushed"
 
 local GoreService = {
 	Client = {
@@ -121,14 +122,13 @@ function GoreService:Bleed(character: Model, amount: number)
 	end
 end
 
--- Limb names are Head, LeftArm, RightArm, LeftLeg and RightLeg. Only for the dead: a living
--- player's Humanoid does not survive losing its joints.
-function GoreService:Dismember(character: Model, limbName: string): boolean
+-- Limb names are Head, LeftArm, RightArm, LeftLeg and RightLeg. The living keep their head.
+function GoreService:Dismember(character: Model, limbName: string, hasNoStump: boolean?): boolean
 	if not LIMBS[limbName] then
 		error(`"{limbName}" is not a limb`, 2)
 	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if not getLevel().HasDismemberment or (humanoid and humanoid.Health > 0) then
+	if not getLevel().HasDismemberment or (limbName == "Head" and humanoid and humanoid.Health > 0) then
 		return false
 	end
 	local limbParts = getLimbParts(character, limbName)
@@ -143,7 +143,7 @@ function GoreService:Dismember(character: Model, limbName: string): boolean
 	separateLimb(character, limbParts, limbName)
 	if limbName == "Head" then
 		Framework.Modules.Gibs.RuinHead(limbParts[1])
-	elseif #limbParts == 1 then
+	elseif #limbParts == 1 and not hasNoStump then
 		Framework.Modules.Gibs.AddStump(limbName, limbParts[1], stump)
 	end
 
@@ -163,24 +163,67 @@ function GoreService:Dismember(character: Model, limbName: string): boolean
 	return true
 end
 
--- Tears the torso open. Only for the dead, and only R6 bodies, which is what the gib pack fits.
-function GoreService:BurstTorso(character: Model): boolean
+local function isDead(character: Model): boolean
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health <= 0
+end
+
+local function ruinTorso(character: Model, isHalved: boolean): boolean
 	local torso = character:FindFirstChild("Torso")
-	local isDead = humanoid ~= nil and humanoid.Health <= 0
-	if not getLevel().HasDismemberment or not isDead or not torso or character:GetAttribute(BURST_ATTRIBUTE) then
+	if
+		not getLevel().HasDismemberment
+		or not isDead(character)
+		or not torso
+		or character:GetAttribute(BURST_ATTRIBUTE)
+	then
 		return false
 	end
 	character:SetAttribute(BURST_ATTRIBUTE, true)
-	Framework.Modules.Gibs.BurstTorso(torso :: BasePart)
+	Framework.Modules.Gibs.BurstTorso(torso :: BasePart, isHalved)
 	Framework.Modules.Gibs.Scatter((torso :: BasePart).Position, Vector3.yAxis, false)
 	return true
 end
 
--- The limb with protectedPart in it is left on.
+-- Tears the torso open. Only for the dead, and only R6 bodies, which is what the gib pack fits.
+function GoreService:BurstTorso(character: Model): boolean
+	return ruinTorso(character, false)
+end
+
+-- Takes the lower half away, legs and all. Dead R6 bodies only, as above.
+function GoreService:Halve(character: Model): boolean
+	if not ruinTorso(character, true) then
+		return false
+	end
+	self:Dismember(character, "LeftLeg", true)
+	self:Dismember(character, "RightLeg", true)
+	return true
+end
+
+-- Ruins the head but leaves it on. Only for the dead.
+function GoreService:CrushHead(character: Model): boolean
+	local head = character:FindFirstChild("Head")
+	if
+		not getLevel().HasDismemberment
+		or not isDead(character)
+		or not head
+		or character:GetAttribute(CRUSHED_ATTRIBUTE)
+	then
+		return false
+	end
+	character:SetAttribute(CRUSHED_ATTRIBUTE, true)
+	Framework.Modules.Gibs.RuinHead(head :: BasePart)
+	Framework.Modules.Gibs.Scatter((head :: BasePart).Position, Vector3.yAxis, true)
+	self.Client.Bled:FireAll(head, 1, GoreConfig.StumpBleedDuration)
+	return true
+end
+
+-- The limb with protectedPart in it is left on, and so is the head of anyone alive.
 function GoreService:DismemberRandom(character: Model, count: number, protectedPart: BasePart?): number
 	local limbNames = {}
 	for limbName, partNames in LIMBS do
+		if limbName == "Head" and not isDead(character) then
+			continue
+		end
 		if not protectedPart or not table.find(partNames, protectedPart.Name) then
 			table.insert(limbNames, limbName)
 		end

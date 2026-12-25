@@ -141,6 +141,11 @@ export type MonsterBody = {
 	Held: MonsterHold?,
 	IsRushing: boolean,
 	IsCrouching: boolean,
+	IsKilling: boolean,
+	Spike: BasePart?,
+	Performed: Signal<string>,
+	ToggleSpike: (self: MonsterBody) -> boolean,
+	Kill: (self: MonsterBody, wantedKillName: string?) -> boolean,
 	Rush: (self: MonsterBody) -> boolean,
 	SetCrouching: (self: MonsterBody, isCrouching: boolean) -> boolean,
 	Attack: (self: MonsterBody) -> boolean,
@@ -160,8 +165,21 @@ export type MonsterService = {
 export type GoreService = {
 	Bleed: (self: GoreService, character: Model, amount: number) -> (),
 	BurstTorso: (self: GoreService, character: Model) -> boolean,
-	Dismember: (self: GoreService, character: Model, limbName: string) -> boolean,
+	Halve: (self: GoreService, character: Model) -> boolean,
+	CrushHead: (self: GoreService, character: Model) -> boolean,
+	Dismember: (self: GoreService, character: Model, limbName: string, hasNoStump: boolean?) -> boolean,
 	DismemberRandom: (self: GoreService, character: Model, count: number, protectedPart: BasePart?) -> number,
+}
+
+export type BleedOutService = {
+	Downed: Signal<Model>,
+	Revived: Signal<Model, Player>,
+	IsDowned: (self: BleedOutService, character: Model) -> boolean,
+	Down: (self: BleedOutService, character: Model) -> boolean,
+	LoseLimb: (self: BleedOutService, character: Model) -> (),
+	Wound: (self: BleedOutService, character: Model, healthPerSecond: number, duration: number) -> (),
+	Damage: (self: BleedOutService, character: Model, amount: number) -> boolean,
+	Revive: (self: BleedOutService, character: Model, helper: Player) -> boolean,
 }
 
 export type DummyService = {
