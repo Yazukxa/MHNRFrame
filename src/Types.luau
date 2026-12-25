@@ -60,6 +60,34 @@ export type SoundHandler = {
 	PlayAt: (source: SoundSource, position: Vector3, options: SoundOptions?) -> Sound,
 }
 
+export type SoundClip = {
+	Id: number,
+	From: number,
+	To: number,
+	Volume: number,
+}
+
+export type SoundCue = {
+	Volume: number?,
+	Distance: number?,
+	Speed: NumberRange?,
+	Gap: number?,
+	Clips: { SoundClip }?,
+	Also: { [string]: number }?,
+}
+
+export type SoundEffectService = {
+	Play: (self: SoundEffectService, cueName: string, target: Model | BasePart) -> (),
+	PlayMove: (self: SoundEffectService, character: Model, moveName: string) -> (),
+	PlayHit: (self: SoundEffectService, character: Model, moveName: string) -> (),
+	PlayWound: (self: SoundEffectService, target: Model | BasePart, woundName: string) -> (),
+}
+
+export type SoundEffectController = {
+	Play: (self: SoundEffectController, cueName: string, parent: BasePart?, volumeScale: number?) -> Sound?,
+	Repeat: (self: SoundEffectController, interval: NumberRange, callback: () -> boolean) -> thread,
+}
+
 export type VFXTarget = CFrame | Vector3 | BasePart | Attachment | Model
 
 export type VFXOptions = {
@@ -152,6 +180,7 @@ export type MonsterBody = {
 	IsKilling: boolean,
 	Spike: BasePart?,
 	Performed: Signal<string>,
+	Connected: Signal<string, Model>,
 	ToggleSpike: (self: MonsterBody) -> boolean,
 	Kill: (self: MonsterBody, wantedKillName: string?) -> boolean,
 	Rush: (self: MonsterBody) -> boolean,

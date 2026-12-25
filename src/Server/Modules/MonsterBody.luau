@@ -97,6 +97,8 @@ function MonsterBody.new(character: Model, owner: Player?): Types.MonsterBody
 		LastKillName = nil,
 		-- The name of each move as it happens, for whoever plays its animation.
 		Performed = Framework.Signal.new(),
+		-- The name of a move and who it hit, at the moment it does. A kill does this for each of its hits.
+		Connected = Framework.Signal.new(),
 		ReadyTimes = {},
 		Trove = Framework.Trove.new(),
 	}, MonsterBody)
@@ -364,6 +366,7 @@ function MonsterBody.WatchLanding(self, character: Model)
 		end
 		connection:Disconnect()
 		self:Splatter(character, impactDirection)
+		self.Connected:Fire("ThrowImpact", character)
 	end)
 end
 
@@ -403,6 +406,7 @@ function MonsterBody.LetFly(self, direction: Vector3)
 		+ Vector3.new(0, MonsterConfig.ThrowLift, 0)
 	Framework.Modules.Ragdoll.Launch(character, velocity, MonsterConfig.ThrowMaxAirTime)
 	self:WatchLanding(character)
+	self.Connected:Fire("Throw", character)
 end
 
 function MonsterBody.Damage(self, character: Model, amount: number, direction: Vector3?)
@@ -462,6 +466,7 @@ function MonsterBody.Stab(self): boolean
 	if target then
 		self:Damage(target, MonsterConfig.SpikeDamage, self.RootPart.CFrame.LookVector)
 		Framework.Services.BleedOutService:Wound(target, MonsterConfig.SpikeBleedRate, MonsterConfig.SpikeBleedDuration)
+		self.Connected:Fire("SpikeAttack", target)
 	end
 	return true
 end
@@ -483,6 +488,7 @@ function MonsterBody.Attack(self): boolean
 			direction * MonsterConfig.KnockbackSpeed,
 			MonsterConfig.KnockbackDuration
 		)
+		self.Connected:Fire("Attack", target)
 	end
 	return true
 end
@@ -600,6 +606,7 @@ function MonsterBody.RunKill(self, killName: string, character: Model)
 			)
 		end
 		local piece = self:ApplyKillEffect(character, hit.Effect)
+		self.Connected:Fire(killName, character)
 		if piece and hit.HeldUntil then
 			self:HoldPiece(piece, hit.HeldUntil - hit.Time)
 		end
@@ -668,6 +675,7 @@ function MonsterBody.Destroy(self)
 	self:Release()
 	self.IsDestroyed = true
 	self.Performed:Destroy()
+	self.Connected:Destroy()
 	self.Trove:Clean()
 end
 

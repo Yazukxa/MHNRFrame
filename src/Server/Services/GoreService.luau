@@ -145,6 +145,10 @@ function GoreService:Dismember(character: Model, limbName: string, hasNoStump: b
 		return false
 	end
 	separateLimb(character, limbParts, limbName)
+	-- With no stump, it is part of something bigger that has its own sound.
+	if not hasNoStump then
+		Framework.Services.SoundEffectService:PlayWound(limbParts[1], if limbName == "Head" then "Head" else "Limb")
+	end
 	if limbName == "Head" then
 		Framework.Modules.Gibs.RuinHead(limbParts[1])
 	elseif #limbParts == 1 and not hasNoStump then
@@ -186,6 +190,7 @@ local function ruinTorso(character: Model, isHalved: boolean): boolean
 	character:SetAttribute(BURST_ATTRIBUTE, true)
 	Framework.Modules.Gibs.BurstTorso(torso :: BasePart, isHalved)
 	Framework.Modules.Gibs.Scatter((torso :: BasePart).Position, Vector3.yAxis, false)
+	Framework.Services.SoundEffectService:PlayWound(torso :: BasePart, if isHalved then "Halve" else "Torso")
 	return true
 end
 
@@ -218,6 +223,7 @@ function GoreService:CrushHead(character: Model): boolean
 	character:SetAttribute(CRUSHED_ATTRIBUTE, true)
 	Framework.Modules.Gibs.RuinHead(head :: BasePart)
 	Framework.Modules.Gibs.Scatter((head :: BasePart).Position, Vector3.yAxis, true)
+	Framework.Services.SoundEffectService:PlayWound(head :: BasePart, "CrushHead")
 	self.Client.Bled:FireAll(head, 1, GoreConfig.StumpBleedDuration)
 	return true
 end

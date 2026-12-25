@@ -7,6 +7,7 @@ export type Services = {
 	GoreService: Types.GoreService,
 	MonsterService: Types.MonsterService,
 	MuffleService: Types.MuffleService,
+	SoundEffectService: Types.SoundEffectService,
 	VFXService: Types.VFXService,
 	VoiceService: Types.VoiceService,
 	[string]: any,
@@ -17,6 +18,7 @@ export type Controllers = {
 	GoreController: Types.GoreController,
 	ImpactController: Types.ImpactController,
 	PreloadController: Types.PreloadController,
+	SoundEffectController: Types.SoundEffectController,
 	VFXController: Types.VFXController,
 	[string]: any,
 }
@@ -57,6 +59,7 @@ export type Common = {
 	MonsterConfig: typeof(require(script.Parent.Common.Config.MonsterConfig)),
 	MuffleConfig: typeof(require(script.Parent.Common.Config.MuffleConfig)),
 	PreloadConfig: typeof(require(script.Parent.Common.Config.PreloadConfig)),
+	SoundConfig: typeof(require(script.Parent.Common.Config.SoundConfig)),
 	Tags: typeof(require(script.Parent.Common.Enums.Tags)),
 	VoiceConfig: typeof(require(script.Parent.Common.Config.VoiceConfig)),
 	PlayerDataTemplate: Types.PlayerData,
@@ -85,6 +88,9 @@ export type Server = {
 		HoldRequested: Types.ClientRemoteSignal<boolean>,
 		Struggled: Types.ClientRemoteSignal<>,
 		AnimationChanged: Types.ClientRemoteSignal<Model?, string, boolean>,
+	},
+	SoundEffectService: {
+		Played: Types.ClientRemoteSignal<string, BasePart?>,
 	},
 	VFXService: {
 		Played: Types.ClientRemoteSignal<string, Types.VFXTarget, Types.VFXOptions?>,

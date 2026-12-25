@@ -123,6 +123,10 @@ local function becomeMonster(player: Player, character: Model)
 	bodies[player] = body
 	body.Performed:Connect(function(moveName: string)
 		MonsterService.Client.ActionPerformed:Fire(player, moveName)
+		Framework.Services.SoundEffectService:PlayMove(character, moveName)
+	end)
+	body.Connected:Connect(function(moveName: string, target: Model)
+		Framework.Services.SoundEffectService:PlayHit(target, moveName)
 	end)
 	character:AddTag(Tags.Monster)
 end

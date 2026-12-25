@@ -590,6 +590,23 @@ Each player's own machine draws the blood. Droplets fly and land where they hit,
 
 `Common/Config/GibConfig` names the gib pack and says how it is laid out. It is looked for in `Server/Assets`, then in Workspace, and moved out of Workspace when the game starts. Scripts in it are removed. A lost limb leaves a stump from `Limbs`, a lost head becomes one from `Head`, some kills open the torso with one from `Torso`, and chunks from `GFX` fly off. The pack fits R6 bodies; an R15 one still loses limbs, but gets no stump or torn torso.
 
+## Sound effects
+
+`Common/Config/SoundConfig` has every sound effect in the game and says what sets each one off: `Moves` when the monster starts something, `Hits` when it connects, `Wounds` when a body is torn up, and `Cues` with the clips themselves. A cue picks one of its clips at random and can set off others with it, which is how a torn limb gets its tear, crack and drip. Copy an entry to add one. A new kill needs nothing: its wounds already have sounds, and `Kill` covers the start of it.
+
+To use your own sound, put a `Sound` with the cue's name in `Assets/Sounds`, or a folder with that name and a few Sounds in it. Those play instead.
+
+```lua
+Framework.Services.SoundEffectService:Play("HeadTorn", character) -- on the server, for everyone
+Framework.Controllers.SoundEffectController:Play("BoneSnap", part) -- on the client, for that player
+```
+
+To hear one alone, run `testSound HeadTorn` in the console (**F2**).
+
+The server only announces what clients cannot see. `MonsterSoundController` plays the monster's footsteps, jumps and breathing, and `VictimSoundController` plays screams, choking and bodies hitting the floor, on test dummies too.
+
+The clips are Pro Sound Effects recordings from Roblox's Creator Store, which any experience may use.
+
 ## Voice
 
 Players' voices go through `VoiceService`, which changes them while something is happening to the speaker:
