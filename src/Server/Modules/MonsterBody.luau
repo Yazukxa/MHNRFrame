@@ -98,6 +98,7 @@ function MonsterBody.new(character: Model, owner: Player?): Types.MonsterBody
 		IsRushing = false,
 		IsCrouching = false,
 		IsKilling = false,
+		IsStunned = false,
 		IsDestroyed = false,
 		Spike = nil,
 		KillThread = nil,
@@ -107,7 +108,11 @@ function MonsterBody.new(character: Model, owner: Player?): Types.MonsterBody
 		Performed = Framework.Signal.new(),
 		-- The name of a move and who it hit, at the moment it does. A kill does this for each of its hits.
 		Connected = Framework.Signal.new(),
+		-- Fires when it does something violent enough to throw off anyone hanging on to it, with the move's name.
+		Shook = Framework.Signal.new(),
 		ReadyTimes = {},
+		Slows = {},
+		StunId = 0,
 		Trove = Framework.Trove.new(),
 	}, MonsterBody)
 
@@ -137,21 +142,55 @@ function MonsterBody.RefreshMovement(self)
 			then MonsterConfig.CarrySpeedMultiplier
 			else MonsterConfig.DragSpeedMultiplier
 	end
-	if self.IsKilling then
+	for _, multiplier in self.Slows do
+		speed *= multiplier
+	end
+	local isStuck = self.IsKilling or self.IsStunned
+	if isStuck then
 		speed = 0
 	end
 	self.Humanoid.UseJumpPower = false
-	self.Humanoid.JumpHeight = if self.IsKilling then 0 else MonsterConfig.JumpHeight
+	self.Humanoid.JumpHeight = if isStuck then 0 else MonsterConfig.JumpHeight
 	self.Humanoid.WalkSpeed = speed
 
 	-- For the client to animate from.
 	self.Character:SetAttribute("IsRushing", self.IsRushing)
 	self.Character:SetAttribute("IsCrouching", self.IsCrouching)
+	self.Character:SetAttribute("IsStunned", self.IsStunned or nil)
 	self.Character:SetAttribute("HoldMode", if self.Held then self.Held.Mode else nil)
 end
 
 function MonsterBody.CanAct(self): boolean
-	return not self.IsDestroyed and not self.IsKilling and self.Humanoid.Health > 0
+	return not self.IsDestroyed and not self.IsKilling and not self.IsStunned and self.Humanoid.Health > 0
+end
+
+-- Slows add up by multiplying. Each one has a name, so that whatever added it can change it or, with nil, end it.
+function MonsterBody.SetSlow(self, slowName: string, multiplier: number?)
+	self.Slows[slowName] = multiplier
+	self:RefreshMovement()
+end
+
+-- It drops whoever it holds and can do nothing until this is over. A longer stun replaces a shorter one.
+function MonsterBody.Stun(self, duration: number): boolean
+	local now = Workspace:GetServerTimeNow()
+	if self.IsDestroyed or self.Humanoid.Health <= 0 or now + duration <= (self.StunEndsAt or 0) then
+		return false
+	end
+	self.StunEndsAt = now + duration
+	self.StunId += 1
+	local stunId = self.StunId
+	self.IsStunned = true
+	self.IsRushing = false
+	self:Release()
+	self:RefreshMovement()
+	self.Performed:Fire("Stunned")
+	task.delay(duration, function()
+		if self.StunId == stunId and not self.IsDestroyed then
+			self.IsStunned = false
+			self:RefreshMovement()
+		end
+	end)
+	return true
 end
 
 -- The end of each cooldown is also an attribute on the character, such as RushReadyAt, for UI to read.
@@ -223,6 +262,7 @@ function MonsterBody.Rush(self): boolean
 	self.IsCrouching = false
 	self:RefreshMovement()
 	self.Performed:Fire("Rush")
+	self.Shook:Fire("Rush")
 	local rushTrove = self.Trove:Extend()
 	self:KnockOverInPath(rushTrove)
 	self.Trove:Add(task.delay(MonsterConfig.RushDuration, function()
@@ -652,6 +692,7 @@ function MonsterBody.RunKill(self, killName: string, character: Model)
 
 	local function canContinue(): boolean
 		return self.Humanoid.Health > 0
+			and not self.IsStunned
 			and character:IsDescendantOf(Workspace)
 			and (not isHeld or (self.Held ~= nil and self.Held.Character == character))
 	end
@@ -751,6 +792,7 @@ function MonsterBody.Destroy(self)
 	self.IsDestroyed = true
 	self.Performed:Destroy()
 	self.Connected:Destroy()
+	self.Shook:Destroy()
 	self.Trove:Clean()
 end
 
