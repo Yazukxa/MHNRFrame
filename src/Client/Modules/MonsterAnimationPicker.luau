@@ -3,7 +3,7 @@ export type MovementState = {
 	IsRising: boolean,
 	IsLanding: boolean,
 	IsMoving: boolean,
-	IsRushing: boolean,
+	IsRunning: boolean,
 	IsCrouching: boolean,
 	IsDragging: boolean,
 }
@@ -21,7 +21,7 @@ function MonsterAnimationPicker.Pick(state: MovementState): string
 		if state.IsCrouching then
 			return "CrouchWalk"
 		end
-		return if state.IsRushing then "Run" else "Walk"
+		return if state.IsRunning then "Run" else "Walk"
 	end
 	if state.IsLanding then
 		return "Landing"

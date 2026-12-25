@@ -112,10 +112,7 @@ local function keepStretched(character: Model, humanoid: Humanoid, torso: BasePa
 	end
 	humanoid.HipHeight += shortestLength - previousLength
 	character:SetAttribute(LENGTH_ATTRIBUTE, shortestLength)
-	if not character:GetAttribute(STRETCHED_ATTRIBUTE) then
-		humanoid.WalkSpeed *= StretchConfig.WalkSpeedMultiplier
-		character:SetAttribute(STRETCHED_ATTRIBUTE, true)
-	end
+	character:SetAttribute(STRETCHED_ATTRIBUTE, true) -- SurvivorService slows them down
 end
 
 local function getLegs(character: Model): { Leg }?
