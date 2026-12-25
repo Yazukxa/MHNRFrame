@@ -7,6 +7,11 @@ return {
 	-- Limbs and Torso models each have a Middle part the size of the R6 body part they line up with.
 	PackName = "Gibs",
 	HalvedTorsoName = "TorsoBurstLower2", -- the one with its lower half gone, kept for that
+	-- Roblox will not load the blood textures on these torsos, so in game they borrow another one's.
+	-- Empty the list once the pack has textures that load.
+	BrokenBloodTorsos = { "TorsoBurstLower2", "TorsoBurstLowerL1", "TorsoBurstLowerR1" },
+	BloodSourceTorso = "TorsoBurstUpperL1",
+
 	ChunksPerLimb = 3,
 	LaunchSpeed = 30,
 	Lifetime = 30,

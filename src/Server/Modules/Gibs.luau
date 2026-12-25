@@ -19,6 +19,31 @@ local pack: Instance? = nil
 local looseGibs: { PVInstance } = {}
 local looseGibsFolder: Folder? = nil
 
+local function findBloodAppearance(torsos: Instance, torsoName: string): (Instance?, Instance?)
+	local torso = torsos:FindFirstChild(torsoName)
+	local blood = if torso then torso:FindFirstChild("Blood") else nil
+	return blood, if blood then blood:FindFirstChildWhichIsA("SurfaceAppearance") else nil
+end
+
+-- A SurfaceAppearance's texture cannot be changed in game, so the whole thing is swapped.
+local function replaceBrokenBlood(gibPack: Instance)
+	local torsos = gibPack:FindFirstChild("Torso")
+	if not torsos then
+		return
+	end
+	local _, workingAppearance = findBloodAppearance(torsos, GibConfig.BloodSourceTorso)
+	if not workingAppearance then
+		return
+	end
+	for _, torsoName in GibConfig.BrokenBloodTorsos do
+		local blood, brokenAppearance = findBloodAppearance(torsos, torsoName)
+		if blood and brokenAppearance then
+			brokenAppearance:Destroy()
+			workingAppearance:Clone().Parent = blood
+		end
+	end
+end
+
 -- Moves the pack out of Workspace so it is not standing in the map. It usually comes from outside
 -- the project, so none of its scripts get to run.
 function Gibs.Load()
@@ -33,6 +58,7 @@ function Gibs.Load()
 			descendant:Destroy()
 		end
 	end
+	replaceBrokenBlood(foundPack)
 	foundPack.Parent = Framework.ServerAssets
 	pack = foundPack
 end
