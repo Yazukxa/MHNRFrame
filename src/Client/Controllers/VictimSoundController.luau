@@ -32,6 +32,7 @@ type Victim = {
 	Character: Model,
 	Humanoid: Humanoid,
 	Cry: Sound?,
+	StretchSounds: { Sound },
 	PreviousSpeed: number,
 	LastFallAt: number,
 }
@@ -129,6 +130,23 @@ local function onDownedChanged(victim: Victim)
 	end)
 end
 
+-- Lasts as long as they are being pulled apart, because the monster can let go early.
+local function onStretchingChanged(victim: Victim)
+	for _, sound in victim.StretchSounds do
+		sound:Destroy()
+	end
+	table.clear(victim.StretchSounds)
+	if not victim.Character:GetAttribute("IsStretching") then
+		return
+	end
+	for _, cueName in { "FleshStretch", "BoneStrain" } do
+		local sound = Framework.Controllers.SoundEffectController:Play(cueName, getTorso(victim.Character))
+		if sound then
+			table.insert(victim.StretchSounds, sound)
+		end
+	end
+end
+
 local function onMuffledChanged(victim: Victim)
 	local SoundEffectController = Framework.Controllers.SoundEffectController
 	local character = victim.Character
@@ -190,6 +208,7 @@ local function watch(character: Instance)
 		Character = character,
 		Humanoid = humanoid,
 		Cry = nil,
+		StretchSounds = {},
 		PreviousSpeed = 0,
 		LastFallAt = 0,
 	}
@@ -209,6 +228,9 @@ local function watch(character: Instance)
 	end)
 	character:GetAttributeChangedSignal("IsMuffled"):Connect(function()
 		onMuffledChanged(victim)
+	end)
+	character:GetAttributeChangedSignal("IsStretching"):Connect(function()
+		onStretchingChanged(victim)
 	end)
 	character:GetAttributeChangedSignal("IsBeingKilled"):Connect(function()
 		if character:GetAttribute("IsBeingKilled") and isAlive(victim) then

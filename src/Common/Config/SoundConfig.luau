@@ -26,6 +26,7 @@ return {
 		NeckSnap = { "MonsterGrowl", "BoneStrain" },
 		TearInHalf = { "MonsterRoar", "BoneStrain" },
 		Dismantle = { "MonsterRoar" },
+		CheesePull = { "MonsterGrowl" },
 	} :: { [string]: { string } },
 
 	-- When a move connects, on whoever it hits. A kill does this on every one of its hits, on top of
@@ -76,6 +77,7 @@ return {
 	-- Volume:   of the whole cue, from 0 to 1
 	-- Distance: in studs, how far away it can be heard; without one it plays for the listener only
 	-- Speed:    picked at random each time, so repeats do not sound the same. Lower is deeper
+	-- Rise:     how many times faster and higher it has become by its end
 	-- Gap:      the least time in seconds between two of them
 	-- Clips:    one is picked at random, never the same twice in a row. From and To cut out the part
 	--           that is used, and Volume makes them all equally loud
@@ -343,6 +345,17 @@ return {
 		HeadTorn = { Also = { FleshTear = 0, BoneSnap = 0.02, HeadCrush = 0.06, WetGuts = 0.3 } },
 		HeadCrushed = { Also = { HeadCrush = 0, BoneSnap = 0.01, Splat = 0.04, WetGuts = 0.3 } },
 		TorsoBurst = { Also = { Splat = 0, BoneSnap = 0.02, FleshTear = 0.03, WetGuts = 0.25 } },
+		FleshStretch = {
+			Volume = 1,
+			Distance = 90,
+			Speed = NumberRange.new(1.19, 1.23), -- with this Rise, about 1.6 seconds, as long as the stretch
+			Rise = 1.9,
+			Also = { Grab = 0, WetGuts = 0.1 },
+			Clips = {
+				{ Id = 9118744535, From = 0.5, To = 3.3, Volume = 1.66 },
+				{ Id = 9118744535, From = 3.55, To = 6.3, Volume = 1.66 },
+			},
+		},
 		TornInHalf = { Also = { FleshTear = 0, BoneStrain = 0.02, Splat = 0.1, WetGuts = 0.35, GibSplat = 0.6 } },
 		HeadCrush = {
 			Volume = 1,

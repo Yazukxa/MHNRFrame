@@ -2,6 +2,7 @@ local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Framework = require(script:FindFirstAncestor("MainModule"))
@@ -116,7 +117,14 @@ function SoundEffectController:Play(cueName: string, parent: BasePart?, volumeSc
 	})
 	if sound.PlaybackRegionsEnabled then
 		local region = sound.PlaybackRegion
-		Debris:AddItem(playingSound, (region.Max - region.Min) / speed + CLEAN_UP_DELAY)
+		local rise = cue.Rise or 1
+		local duration = (region.Max - region.Min) / (speed * (1 + rise) / 2)
+		if rise ~= 1 then
+			TweenService:Create(playingSound, TweenInfo.new(duration, Enum.EasingStyle.Linear), {
+				PlaybackSpeed = speed * rise,
+			}):Play()
+		end
+		Debris:AddItem(playingSound, duration + CLEAN_UP_DELAY)
 	end
 	return playingSound
 end
