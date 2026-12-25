@@ -601,6 +601,8 @@ A part named `HandSpike` in `Server/Assets`, pointing down, replaces the plain s
 
 Survivors are locked in first person, through riding the monster, being carried, pinned, knocked over and killed, and see their own body and whatever they hold. The monster is in third person. `Common/Config/CameraConfig` has a switch for each. Nobody has a name or health bar over their head.
 
+Text chat is hidden for everyone: the window, the input bar and the bubbles. Voice chat still works. `Common/Config/ChatConfig` turns it back on. Cmdr's `announce` writes to the chat, so its messages are not seen while it is hidden.
+
 What holds them back is in `Common/Config/SurvivorConfig`:
 
 - **Stamina** runs out after 7 seconds of running, and swinging a weapon or hopping on costs some too. Once it is empty they cannot run until about a third is back. A thin line at the bottom of the screen shows it.
