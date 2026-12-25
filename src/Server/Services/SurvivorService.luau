@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 
 local Framework = require(script:FindFirstAncestor("MainModule"))
 
+local DoorConfig = Framework.Common.DoorConfig
 local StretchConfig = Framework.Common.StretchConfig
 local SurvivorConfig = Framework.Common.SurvivorConfig
 local Tags = Framework.Common.Tags
@@ -11,7 +12,8 @@ local RUNNING_ATTRIBUTE = "IsRunning"
 local STRETCHED_ATTRIBUTE = "IsStretched"
 -- Anything that slows someone down for a while sets this, instead of WalkSpeed.
 local MULTIPLIER_ATTRIBUTE = "SpeedMultiplier"
-local SPEED_ATTRIBUTES = { RUNNING_ATTRIBUTE, STRETCHED_ATTRIBUTE, MULTIPLIER_ATTRIBUTE }
+local PUSHING_ATTRIBUTE = "IsPushing"
+local SPEED_ATTRIBUTES = { RUNNING_ATTRIBUTE, STRETCHED_ATTRIBUTE, MULTIPLIER_ATTRIBUTE, PUSHING_ATTRIBUTE }
 
 -- How fast everyone but the monster moves.
 local SurvivorService = {
@@ -28,6 +30,9 @@ local function updateSpeed(character: Model, humanoid: Humanoid)
 		else SurvivorConfig.WalkSpeed
 	if character:GetAttribute(STRETCHED_ATTRIBUTE) then
 		speed *= StretchConfig.WalkSpeedMultiplier
+	end
+	if character:GetAttribute(PUSHING_ATTRIBUTE) then
+		speed = math.min(speed, DoorConfig.Furniture.PushSpeed)
 	end
 	humanoid.WalkSpeed = speed * ((character:GetAttribute(MULTIPLIER_ATTRIBUTE) or 1) :: number)
 end

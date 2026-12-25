@@ -120,6 +120,10 @@ local function think(body: Types.MonsterBody, hunts: boolean)
 			continue
 		end
 		humanoid:MoveTo(prey:GetPivot().Position)
+		if Framework.Services.BarricadeService:IsInTheWay(body, prey:GetPivot().Position) then
+			body:Attack()
+			continue
+		end
 		if (prey:GetPivot().Position - body.RootPart.Position).Magnitude < MonsterConfig.Reach * 0.7 then
 			body:Grab("Carry")
 		end
