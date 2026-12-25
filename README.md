@@ -617,7 +617,7 @@ A night in the forest, made on each player's own screen while the game runs. It 
 
 - **Night, fog and colour:** low moonlight, drifting fog and drained colour. The monster sees better in the dark.
 - **Sound:** wind that gusts, insects, owls, branches snapping, and a house that creaks. Indoors, the outside goes muffled.
-- **Dread:** as the monster nears, the insects stop first. Then come a low drone and a heartbeat, and colour drains away. A crouching monster gives much less warning.
+- **Dread:** as the monster nears, the insects stop first. Then come a low drone and a heartbeat, and colour drains away. A crouching monster gives much less warning, and a silent one gives none: the warnings fade as if it had walked away.
 - **Camera:** steady. `HasCameraSway` adds a slight sway and step, stronger with dread.
 
 `atmosphere false` in the console turns it off for everyone, and `atmosphere true` turns it back on. `Common/Config/AtmosphereConfig` has a switch for each part and every number. To light the map by hand, set `HasLighting` to `false` and the rest keeps working.
