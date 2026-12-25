@@ -161,10 +161,6 @@ export type GoreController = {
 	Bleed: (self: GoreController, part: BasePart, amount: number, duration: number, direction: Vector3?) -> (),
 }
 
-export type ImpactController = {
-	Hit: (self: ImpactController, position: Vector3, strength: number) -> (),
-}
-
 export type MonsterHold = {
 	Character: Model,
 	Mode: string,

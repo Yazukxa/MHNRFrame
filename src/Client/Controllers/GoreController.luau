@@ -18,9 +18,7 @@ local SPRAY_SPREAD = 0.45
 local JET_SPREAD = 0.2
 local SMEAR_DISTANCE = 1.2
 
-local GoreController = {
-	Dependencies = { "ImpactController" },
-}
+local GoreController = {}
 
 local lastSmears: { [Model]: Vector3 } = {}
 
@@ -59,7 +57,6 @@ function GoreController:Bleed(part: BasePart, amount: number, duration: number, 
 		return
 	end
 
-	Framework.Controllers.ImpactController:Hit(part.Position, bloodAmount)
 	emitMist(part, bloodAmount)
 	Blood.Spray(
 		part.Position,

@@ -16,7 +16,6 @@ export type Services = {
 export type Controllers = {
 	DataController: Types.DataController,
 	GoreController: Types.GoreController,
-	ImpactController: Types.ImpactController,
 	PreloadController: Types.PreloadController,
 	SoundEffectController: Types.SoundEffectController,
 	VFXController: Types.VFXController,
@@ -55,7 +54,6 @@ export type Common = {
 	DummyConfig: typeof(require(script.Parent.Common.Config.DummyConfig)),
 	GibConfig: typeof(require(script.Parent.Common.Config.GibConfig)),
 	GoreConfig: typeof(require(script.Parent.Common.Config.GoreConfig)),
-	ImpactConfig: typeof(require(script.Parent.Common.Config.ImpactConfig)),
 	KillConfig: typeof(require(script.Parent.Common.Config.KillConfig)),
 	MonsterAnimationConfig: typeof(require(script.Parent.Common.Config.MonsterAnimationConfig)),
 	MonsterConfig: typeof(require(script.Parent.Common.Config.MonsterConfig)),

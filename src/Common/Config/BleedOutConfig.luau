@@ -9,4 +9,9 @@ return {
 	RevivedHealth = 0.4,
 
 	BloodInterval = 1,
+
+	-- What it does to their own sight.
+	VisionTint = Color3.fromRGB(255, 150, 145),
+	VisionBlur = 14,
+	HeartbeatsPerSecond = 1.1,
 }

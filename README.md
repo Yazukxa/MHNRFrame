@@ -588,7 +588,7 @@ A part named `HandSpike` in `Server/Assets`, pointing down, replaces the plain s
 
 Each player's own machine draws the blood with [BloodEngine](https://github.com/rotntake/BloodEngine) (MIT), which is in `Packages/BloodEngine` with its PBR splatters. Droplets stick to whatever they hit, characters included, and gather into pools, and a bleeding body leaves a trail when it is dragged. `GoreConfig` says how much blood there is, and `Common/Config/BloodConfig` how it looks and how long it stays. To spill some, call `GoreService:Bleed(character, amount, direction)` on the server or `GoreController:Bleed(part, amount, duration, direction)` on a client, with an amount from 0 to 1.
 
-`Common/Config/ImpactConfig` sets how violence feels up close: blood on the screen, and sight that fades while bleeding out.
+A player's sight fades while they bleed out. `Common/Config/BleedOutConfig` sets how.
 
 `Common/Config/GibConfig` names the gib pack and says how it is laid out. It is looked for in `Server/Assets`, then in Workspace, and moved out of Workspace when the game starts. Scripts in it are removed. A lost limb leaves a stump from `Limbs`, a lost head becomes one from `Head`, some kills open the torso with one from `Torso`, and chunks from `GFX` fly off. The pack fits R6 bodies; an R15 one still loses limbs, but gets no stump or torn torso.
 
