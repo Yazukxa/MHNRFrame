@@ -61,6 +61,7 @@ export type Common = {
 	MonsterConfig: typeof(require(script.Parent.Common.Config.MonsterConfig)),
 	MuffleConfig: typeof(require(script.Parent.Common.Config.MuffleConfig)),
 	PreloadConfig: typeof(require(script.Parent.Common.Config.PreloadConfig)),
+	ShockConfig: typeof(require(script.Parent.Common.Config.ShockConfig)),
 	SoundConfig: typeof(require(script.Parent.Common.Config.SoundConfig)),
 	RagdollConfig: typeof(require(script.Parent.Common.Config.RagdollConfig)),
 	StretchConfig: typeof(require(script.Parent.Common.Config.StretchConfig)),

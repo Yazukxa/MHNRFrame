@@ -153,7 +153,7 @@ function AmbienceMixer.Update(self, mood: Mood)
 		self.Drone.Volume = AtmosphereConfig.Drone.Volume * mood.Dread
 	end
 	if AtmosphereConfig.HasDread and mood.HasHeartbeat then
-		self:UpdateHeartbeat(mood.Dread)
+		self:UpdateHeartbeat(math.max(mood.Dread, Framework.Controllers.ShockController:GetLevel()))
 	end
 
 	if not AtmosphereConfig.HasAmbience or os.clock() < self.NextEventTime then
