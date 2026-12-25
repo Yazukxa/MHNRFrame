@@ -649,6 +649,12 @@ To hear one alone, run `testVoice me Monster` in the console (**F2**) and talk; 
 
 It takes over from Roblox's default voice, so `VoiceChatService` needs `EnableDefaultVoice` off and `UseAudioApi` set to `Enabled`. Rojo sets both; without Rojo, set them in the Properties window, because scripts are not allowed to. The place needs voice chat switched on under **Experience Settings > Communication**, and only players Roblox lets use voice can talk.
 
+### Mimicry
+
+The monster can pass for a player. **X** turns it on and off: whatever the monster's player says is heard from the monster two seconds later, without the monster effect. They hear it too, and match it to someone by ear with **=** (higher) and **-** (lower). The pitch is kept for next time, and it ends when they stop being the monster.
+
+This shifts the speaker's own voice; it does not copy anyone's. Roblox lets no game record a voice, or read its frequencies to match them automatically. `Mimic` in `VoiceConfig` has the delay (up to 5 seconds) and the pitch limits. The player has the attributes `IsMimicking` and `MimicPitch`, for UI.
+
 ## Covering someone's mouth
 
 Hold **F** (D-pad up) near another player to put a hand over their mouth, and let go to stop. The holder is pulled along behind the victim, who walks slower and breaks free by pressing jump ten times. It also ends if either is grabbed, knocked down or killed. The monster covers the mouth of whoever it is carrying or dragging. Works on test dummies.

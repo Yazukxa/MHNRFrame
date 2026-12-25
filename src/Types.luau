@@ -224,6 +224,8 @@ export type BleedOutService = {
 export type VoiceService = {
 	SetEffect: (self: VoiceService, player: Player, effectName: string, isOn: boolean) -> (),
 	HasEffect: (self: VoiceService, effectName: string) -> boolean,
+	SetMimicking: (self: VoiceService, player: Player, isMimicking: boolean) -> boolean,
+	SetMimicPitch: (self: VoiceService, player: Player, pitch: number) -> (),
 	SetHearsSelf: (self: VoiceService, player: Player, hearsSelf: boolean) -> (),
 }
 
