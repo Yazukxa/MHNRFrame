@@ -29,6 +29,11 @@ local function getPart(target: Model | BasePart): BasePart?
 	return nil
 end
 
+local function getCues(cuesByMove: { [string]: { string } }, moveName: string): { string }?
+	local isKill = (KillConfig.Kills :: { [string]: any })[moveName] ~= nil
+	return cuesByMove[moveName] or (if isKill then cuesByMove.Kill else nil)
+end
+
 local function playAll(cueNames: { string }?, target: Model | BasePart)
 	if not cueNames then
 		return
@@ -61,12 +66,11 @@ function SoundEffectService:Play(cueName: string, target: Model | BasePart)
 end
 
 function SoundEffectService:PlayMove(character: Model, moveName: string)
-	local isKill = (KillConfig.Kills :: { [string]: any })[moveName] ~= nil
-	playAll(SoundConfig.Moves[moveName] or (if isKill then SoundConfig.Moves.Kill else nil), character)
+	playAll(getCues(SoundConfig.Moves, moveName), character)
 end
 
 function SoundEffectService:PlayHit(character: Model, moveName: string)
-	playAll(SoundConfig.Hits[moveName], character)
+	playAll(getCues(SoundConfig.Hits, moveName), character)
 end
 
 -- Wound names are Limb, or an effect from KillConfig: Head, CrushHead, Torso or Halve.
