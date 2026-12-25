@@ -135,7 +135,12 @@ local function animate(character: Model, trove: Types.Trove, isMonster: boolean)
 
 	-- Steps keep up with the ground, so feet do not slide.
 	local function matchSpeed(speed: number)
-		local groundSpeed = if currentName then MonsterAnimationConfig.GroundSpeeds[currentName] else nil
+		if not currentName then
+			return
+		end
+		local groundSpeeds = MonsterAnimationConfig.GroundSpeeds
+		local groundSpeed = (if isMonster then groundSpeeds[MONSTER_PREFIX .. currentName] else nil)
+			or groundSpeeds[currentName]
 		if not groundSpeed or not currentTrack then
 			return
 		end
@@ -188,7 +193,7 @@ local function animate(character: Model, trove: Types.Trove, isMonster: boolean)
 			IsRising = velocity.Y > 0,
 			IsLanding = os.clock() - landedAt < MonsterAnimationConfig.LandingDuration,
 			IsMoving = isMoving,
-			IsRushing = character:GetAttribute("IsRushing") == true,
+			IsRunning = character:GetAttribute("IsRushing") == true or character:GetAttribute("IsRunning") == true,
 			IsCrouching = character:GetAttribute("IsCrouching") == true,
 			IsDragging = holdMode == "Drag",
 		})

@@ -546,7 +546,7 @@ A player is the monster. An admin can try it from the console (**F2**):
 | Left Shift | L3 | burst of speed |
 | C | D-pad down | crouch, on and off |
 
-Speeds, damage, reach and cooldowns are in `Common/Config/MonsterConfig`. `Common/Config/SurvivorConfig` scales everyone else, and the dummies, down next to the monster. A rig named `Monster` in `Server/Assets` becomes the monster's body; without one, the player's avatar is rebuilt as R6 and scaled up. The server decides every hit and grab.
+Speeds, damage, reach and cooldowns are in `Common/Config/MonsterConfig`. Everyone else holds **Left Shift** (L3 on a controller) to run, which gives their character the attribute `IsRunning`. `Common/Config/SurvivorConfig` has their speeds, and their size next to the monster. To slow someone down for a while, set the attribute `SpeedMultiplier` on their character rather than changing `WalkSpeed`. A rig named `Monster` in `Server/Assets` becomes the monster's body; without one, the player's avatar is rebuilt as R6 and scaled up. The server decides every hit and grab.
 
 ```lua
 Framework.Services.MonsterService:SetMonster(player, true)
@@ -580,7 +580,7 @@ A part named `HandSpike` in `Server/Assets`, pointing down, replaces the plain s
 
 ### Animations
 
-`Common/Config/MonsterAnimationConfig` lists the movement animations, for R6 players and the monster alike: `Idle`, `Walk`, `Run` (the burst of speed), `Jump`, `Fall`, `Landing`, `CrouchIdle`, `CrouchWalk` and `DragWalk`, plus `Throw`. One with `Monster` in front, such as `MonsterWalk`, is the monster's own version. An animation named after another move (`Attack`, `SpikeAttack`, `SpikeOut`, `SpikeIn`, `Carry`, `Drag`, `Rip`, `Rush` or any kill in `KillConfig`) plays when the monster does it, and `CarryHold` and `DragHold` loop while it holds someone. `Assets/Animations/MonsterDefaults` fills in for any the rig does not have. All of them are published to the group that owns the game, and their asset ids are in that config. After editing one, publish it to the group again and update its id. With the id at 0, Studio plays the saved copy instead; a live game cannot.
+`Common/Config/MonsterAnimationConfig` lists the movement animations, for R6 players and the monster alike: `Idle`, `Walk`, `Run` (also the monster's burst of speed), `Jump`, `Fall`, `Landing`, `CrouchIdle`, `CrouchWalk` and `DragWalk`, plus `Throw`. One with `Monster` in front, such as `MonsterWalk`, is the monster's own version. An animation named after another move (`Attack`, `SpikeAttack`, `SpikeOut`, `SpikeIn`, `Carry`, `Drag`, `Rip`, `Rush` or any kill in `KillConfig`) plays when the monster does it, and `CarryHold` and `DragHold` loop while it holds someone. `Assets/Animations/MonsterDefaults` fills in for any the rig does not have. All of them are published to the group that owns the game, and their asset ids are in that config. After editing one, publish it to the group again and update its id. With the id at 0, Studio plays the saved copy instead; a live game cannot.
 
 ### Gore
 
