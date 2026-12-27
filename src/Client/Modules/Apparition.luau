@@ -38,7 +38,10 @@ local function clean(instance: Instance)
 		instance:RemoveTag(tagName)
 	end
 	for attributeName in instance:GetAttributes() do
-		instance:SetAttribute(attributeName, nil)
+		-- Roblox keeps names that start like this for itself, and changing one is an error.
+		if string.sub(attributeName, 1, 3) ~= "RBX" then
+			instance:SetAttribute(attributeName, nil)
+		end
 	end
 end
 
