@@ -10,33 +10,65 @@ local RENDER_STEP_NAME = "FirstPersonBody"
 local MONSTER_ATTRIBUTE = "IsMonster"
 local ITEM_ATTRIBUTE = "FightItem"
 local PUSHING_ATTRIBUTE = "IsPushing"
+local HIDING_ATTRIBUTE = "IsHiding"
 -- While any of these is true the body is not upright, so the camera goes where the head goes.
 local LOOSE_ATTRIBUTES = { "IsRagdolled", "IsClimbing", "IsPinned" }
 local ITEM_MOVES = { "WeaponSwing", "ItemThrow", "TrapPlace" }
 local NORMAL_ZOOM = NumberRange.new(0.5, 128)
+local ZOOM_OUT_TIME = 0.2
+local ROBLOX_EYE_HEIGHT = Vector3.new(0, 1.5, 0) -- above the root of an R6 character, whatever its size
 
--- Keeps survivors looking through their own eyes, whatever happens to them, and shows them their own body.
+-- Puts whoever is in first person behind their own eyes, whatever happens to them, and shows them their own body.
+-- Keeps the camera of everyone else behind them. CameraConfig decides who is which.
 local FirstPersonController = {}
 
 local armRaise = 0 -- from 0, hanging, to 1
 local isTurningForPush = false
+local eyeOffset: Vector3? = nil -- from the root, smoothed
+local wasFirstPerson: boolean? = nil
 
 local function isFirstPerson(): boolean
-	if Players.LocalPlayer:GetAttribute(MONSTER_ATTRIBUTE) then
+	local player = Players.LocalPlayer
+	if player:GetAttribute(MONSTER_ATTRIBUTE) then
 		return CameraConfig.IsMonsterFirstPerson
 	end
-	return CameraConfig.IsSurvivorFirstPerson
+	-- From behind, there is nothing to see in there but the inside of a wardrobe.
+	local isHiding = player.Character ~= nil and player.Character:GetAttribute(HIDING_ATTRIBUTE) == true
+	return CameraConfig.IsSurvivorFirstPerson or isHiding
 end
 
-local function updateMode()
+local function setZoom(zoom: NumberRange)
 	local player = Players.LocalPlayer
-	local isMonster = player:GetAttribute(MONSTER_ATTRIBUTE) == true
-	local zoom = if isMonster and not isFirstPerson() then CameraConfig.ThirdPersonZoom else NORMAL_ZOOM
 	-- The nearest can never be past the furthest, not even between the two.
 	player.CameraMinZoomDistance = math.min(zoom.Min, player.CameraMaxZoomDistance)
 	player.CameraMaxZoomDistance = zoom.Max
 	player.CameraMinZoomDistance = zoom.Min
-	player.CameraMode = if isFirstPerson() then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
+end
+
+local function updateMode()
+	local player = Players.LocalPlayer
+	local isFirst = isFirstPerson()
+	wasFirstPerson = isFirst
+	eyeOffset = nil
+	player.CameraMode = if isFirst then Enum.CameraMode.LockFirstPerson else Enum.CameraMode.Classic
+	if isFirst then
+		setZoom(NORMAL_ZOOM)
+		return
+	end
+	local character = player.Character
+	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	if humanoid then
+		humanoid.CameraOffset = Vector3.zero
+	end
+	local isMonster = player:GetAttribute(MONSTER_ATTRIBUTE) == true
+	local zoom = if isMonster then CameraConfig.MonsterZoom else CameraConfig.SurvivorZoom
+	-- Roblox keeps the distance it had, which was none, so it is pushed all the way back first.
+	setZoom(NumberRange.new(zoom.Max, zoom.Max))
+	task.delay(ZOOM_OUT_TIME, function()
+		if not isFirstPerson() and (player:GetAttribute(MONSTER_ATTRIBUTE) == true) == isMonster then
+			setZoom(zoom)
+		end
+	end)
 end
 
 local function isLoose(character: Model, humanoid: Humanoid): boolean
@@ -51,18 +83,41 @@ local function isLoose(character: Model, humanoid: Humanoid): boolean
 	return false
 end
 
-local function updateSubject(character: Model, humanoid: Humanoid)
+-- The monster is hunched and leans into what it does, so its eyes are not where Roblox expects them.
+local function updateEyes(character: Model, humanoid: Humanoid, deltaTime: number)
+	local head, rootPart = character:FindFirstChild("Head"), humanoid.RootPart
+	if not head or not head:IsA("BasePart") or not rootPart then
+		return
+	end
+	local wanted = rootPart.CFrame:PointToObjectSpace(head.Position) + CameraConfig.EyeOffset * character:GetScale()
+	local current = eyeOffset or wanted
+	local offset = current:Lerp(wanted, 1 - math.exp(-deltaTime / CameraConfig.EyeFollowTime))
+	eyeOffset = offset
+	humanoid.CameraOffset = offset - ROBLOX_EYE_HEIGHT
+end
+
+-- What the camera follows while the body is not upright: their eyes, or from behind, the body.
+local function getLoosePart(character: Model, camera: Camera): Instance?
+	if not isFirstPerson() then
+		return character:FindFirstChild("Torso")
+	end
+	-- A head that comes off is no longer in the character, and the camera stays with it.
+	local current = camera.CameraSubject
+	local hasLostHead = current ~= nil and current.Name == "Head" and current:IsDescendantOf(Workspace)
+	return character:FindFirstChild("Head") or (if hasLostHead then current else nil)
+end
+
+local function updateSubject(character: Model, humanoid: Humanoid, deltaTime: number)
 	local camera = Workspace.CurrentCamera
 	if not camera or camera.CameraType ~= Enum.CameraType.Custom then
 		return
 	end
-	humanoid.CameraOffset = CameraConfig.EyeOffset * character:GetScale()
 	local subject: Instance = humanoid
 	if isLoose(character, humanoid) then
-		-- A head that comes off is no longer in the character, and the camera stays with it.
-		local current = camera.CameraSubject
-		local hasLostHead = current ~= nil and current.Name == "Head" and current:IsDescendantOf(Workspace)
-		subject = character:FindFirstChild("Head") or (if hasLostHead then current else nil) or humanoid
+		subject = getLoosePart(character, camera) or humanoid
+		eyeOffset = nil
+	elseif isFirstPerson() then
+		updateEyes(character, humanoid, deltaTime)
 	end
 	if camera.CameraSubject ~= subject then
 		camera.CameraSubject = subject :: any
@@ -133,9 +188,9 @@ local function updateArm(character: Model, humanoid: Humanoid, deltaTime: number
 	shoulder.Transform = shoulder.Transform:Lerp(CFrame.Angles(0, 0, angle), armRaise)
 end
 
--- The body turns with the view in first person, and furniture in its hands with it.
+-- Furniture turns with the view, slowly. Someone who faced where they walk could never pull it back.
 local function updatePushing(character: Model, humanoid: Humanoid, deltaTime: number)
-	local isPushing = character:GetAttribute(PUSHING_ATTRIBUTE) == true and isFirstPerson()
+	local isPushing = character:GetAttribute(PUSHING_ATTRIBUTE) == true
 	if not isPushing then
 		if isTurningForPush then
 			isTurningForPush = false
@@ -174,12 +229,19 @@ function FirstPersonController:Start()
 			showBody(character)
 		end
 	end)
-	RunService:BindToRenderStep(`{RENDER_STEP_NAME}Subject`, Enum.RenderPriority.Camera.Value - 1, function()
-		local character, humanoid = getCharacter()
-		if character and humanoid and isFirstPerson() then
-			updateSubject(character, humanoid)
+	RunService:BindToRenderStep(
+		`{RENDER_STEP_NAME}Subject`,
+		Enum.RenderPriority.Camera.Value - 1,
+		function(deltaTime: number)
+			if isFirstPerson() ~= wasFirstPerson then
+				updateMode()
+			end
+			local character, humanoid = getCharacter()
+			if character and humanoid then
+				updateSubject(character, humanoid, deltaTime)
+			end
 		end
-	end)
+	)
 	-- Animations have set the joints by now, and physics has not run yet.
 	RunService.PreSimulation:Connect(function(deltaTime: number)
 		local character, humanoid = getCharacter()

@@ -207,14 +207,16 @@ local function getEngagedBody(character: Model): Types.MonsterBody?
 	return Framework.Services.ClimbService:GetMount(character) or Framework.Services.MonsterService:GetHolder(character)
 end
 
-local function findSwingTarget(character: Model): Types.MonsterBody?
+local function findSwingTarget(character: Model, direction: Vector3): Types.MonsterBody?
 	local engagedBody = getEngagedBody(character)
 	if engagedBody then
 		return engagedBody
 	end
 	local FightService = Framework.Services.FightService
 	local rootPart = character:FindFirstChild("HumanoidRootPart") :: BasePart
-	local look = (rootPart.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
+	-- Where they aim, not where they face: someone backing away can still hit it.
+	local flatAim = direction * Vector3.new(1, 0, 1)
+	local look = (if flatAim.Magnitude > 0.1 then flatAim else rootPart.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
 	return FightService:FindMonster(rootPart.Position, ITEMS.Weapon.Reach, function(torso: BasePart)
 		local offset = (torso.Position - rootPart.Position) * Vector3.new(1, 0, 1)
 		return (offset.Magnitude < 1 or look:Dot(offset.Unit) >= math.cos(math.rad(ITEMS.Weapon.ReachAngle)))
@@ -222,7 +224,7 @@ local function findSwingTarget(character: Model): Types.MonsterBody?
 	end)
 end
 
-local function swing(character: Model, heldItem: HeldItem): boolean
+local function swing(character: Model, heldItem: HeldItem, direction: Vector3): boolean
 	-- Someone fighting for their life finds the strength.
 	local hasStrength = Framework.Services.SurvivorService:Spend(character, SurvivorConfig.Stamina.SwingCost)
 	if not hasStrength and not getEngagedBody(character) then
@@ -240,7 +242,7 @@ local function swing(character: Model, heldItem: HeldItem): boolean
 		then
 			return
 		end
-		local body = findSwingTarget(character)
+		local body = findSwingTarget(character, direction)
 		if not body then
 			return
 		end
@@ -394,7 +396,7 @@ function FightItemService:Use(character: Model, direction: Vector3): boolean
 		return false
 	end
 	if heldItem.Kind == "Weapon" then
-		return swing(character, heldItem)
+		return swing(character, heldItem, direction)
 	elseif heldItem.Kind == "Flare" then
 		throwFlare(character, heldItem, direction)
 	else

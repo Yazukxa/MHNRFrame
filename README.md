@@ -599,7 +599,7 @@ A part named `HandSpike` in `Server/Assets`, pointing down, replaces the plain s
 
 ### Playing as a survivor
 
-Survivors are locked in first person, through riding the monster, being carried, pinned, knocked over and killed, and see their own body and whatever they hold. The monster is in third person. `Common/Config/CameraConfig` has a switch for each. Nobody has a name or health bar over their head.
+Survivors are in third person, except inside a hiding place. They swing and throw at whatever is under the mouse, or in the middle of the screen on a gamepad or a phone. The monster is locked in first person, and sees its own body and arms. `Common/Config/CameraConfig` has a switch for each, and how far back the camera can go. Nobody has a name or health bar over their head.
 
 Text chat is hidden for everyone: the window, the input bar and the bubbles. Voice chat still works. `Common/Config/ChatConfig` turns it back on. Cmdr's `announce` writes to the chat, so its messages are not seen while it is hidden.
 
