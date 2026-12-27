@@ -18,6 +18,7 @@ local Tags = Framework.Common.Tags
 local MONSTER_ATTRIBUTE = "IsMonster"
 local ITEM_ATTRIBUTE = "FightItem"
 local POSE_ATTRIBUTE = "ClimbPose"
+local AIM_DISTANCE = 200
 local HOP_ACTION, USE_ACTION, DROP_ACTION = "HopOn", "UseItem", "DropItem"
 local HOP_INPUTS = { Enum.KeyCode.Q, Enum.KeyCode.ButtonY }
 local USE_INPUTS = { Enum.UserInputType.MouseButton1, Enum.KeyCode.ButtonR2 }
@@ -65,6 +66,48 @@ local function updatePrompts()
 	end
 end
 
+-- From the character towards whatever is under the mouse, or in the middle of the screen without one.
+local function getAim(character: Model): Vector3?
+	local camera = Workspace.CurrentCamera
+	local rootPart = character:FindFirstChild("HumanoidRootPart")
+	if not camera or not rootPart or not rootPart:IsA("BasePart") then
+		return nil
+	end
+	local origin, look = camera.CFrame.Position, camera.CFrame.LookVector
+	if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then
+		local mouse = UserInputService:GetMouseLocation()
+		local ray = camera:ViewportPointToRay(mouse.X, mouse.Y)
+		origin, look = ray.Origin, ray.Direction
+	end
+	-- Nothing between the camera and the character counts.
+	origin += look * math.max((rootPart.Position - origin):Dot(look), 0)
+	local raycastParams = RaycastParams.new()
+	raycastParams.FilterDescendantsInstances = { character }
+	local hit = Workspace:Raycast(origin, look * AIM_DISTANCE, raycastParams)
+	local target = if hit then hit.Position else origin + look * AIM_DISTANCE
+	local offset = target - rootPart.Position
+	return if offset.Magnitude > 1 then offset.Unit else look
+end
+
+-- In third person the body may be facing anywhere.
+local function faceAim(character: Model, aim: Vector3)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local rootPart = if humanoid then humanoid.RootPart else nil
+	local flatAim = aim * Vector3.new(1, 0, 1)
+	if humanoid and rootPart and humanoid.AutoRotate and flatAim.Magnitude > 0.1 then
+		rootPart.CFrame = CFrame.lookAlong(rootPart.Position, flatAim)
+	end
+end
+
+local function useItem()
+	local character = Players.LocalPlayer.Character
+	local aim = if character then getAim(character) else nil
+	if character and aim then
+		faceAim(character, aim)
+	end
+	FightItemService.UseRequested:Fire(aim)
+end
+
 -- The monster uses the same keys for other things.
 local function updateBindings()
 	local character = Players.LocalPlayer.Character
@@ -85,10 +128,7 @@ local function updateBindings()
 	if hasItem ~= areItemActionsBound then
 		areItemActionsBound = hasItem
 		if hasItem then
-			bind(USE_ACTION, "Use", USE_INPUTS, function()
-				local camera = Workspace.CurrentCamera
-				FightItemService.UseRequested:Fire(if camera then camera.CFrame.LookVector else nil)
-			end)
+			bind(USE_ACTION, "Use", USE_INPUTS, useItem)
 			bind(DROP_ACTION, "Drop", DROP_INPUTS, function()
 				FightItemService.DropRequested:Fire()
 			end)
