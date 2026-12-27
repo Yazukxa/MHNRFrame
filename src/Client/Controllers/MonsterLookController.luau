@@ -13,6 +13,8 @@ type Look = {
 	Eyes: { BasePart },
 	TwitchAt: number,
 	TwitchSide: number,
+	NeckBefore: CFrame?, -- the neck without the twitch, and with it
+	NeckAfter: CFrame?,
 }
 
 -- Darkens the monster, gives it eyes, and makes its head twitch. Never on its own screen, where it looks out of that
@@ -83,6 +85,12 @@ local function updateLooks()
 	end
 end
 
+-- An animation sets the neck again every frame. When none does, last frame's twitch is still in it.
+local function getUntwisted(look: Look, neck: Motor6D): CFrame
+	local before, after = look.NeckBefore, look.NeckAfter
+	return if before and after and neck.Transform:FuzzyEq(after, 1e-4) then before else neck.Transform
+end
+
 local function twitch()
 	local now = os.clock()
 	for monster, look in looks do
@@ -92,7 +100,10 @@ local function twitch()
 			continue
 		end
 		local progress = (now - look.TwitchAt) / MonsterLookConfig.TwitchTime
+		local transform = getUntwisted(look, neck)
 		if progress >= 1 then
+			neck.Transform = transform
+			look.NeckBefore, look.NeckAfter = nil, nil
 			look.TwitchSide = if random:NextNumber() < 0.5 then -1 else 1
 			look.TwitchAt = if random:NextNumber() < MonsterLookConfig.TwitchRepeatChance
 				then now + 0.08
@@ -101,7 +112,9 @@ local function twitch()
 		end
 		-- Snaps over at once, and comes back slower. An R6 neck turns sideways round its own Y axis.
 		local bend = if progress < 0.2 then progress / 0.2 else 1 - (progress - 0.2) / 0.8
-		neck.Transform *= CFrame.Angles(0, math.rad(MonsterLookConfig.TwitchAngle) * look.TwitchSide * bend, 0)
+		local twisted = transform * CFrame.Angles(0, math.rad(MonsterLookConfig.TwitchAngle) * look.TwitchSide * bend, 0)
+		look.NeckBefore, look.NeckAfter = transform, twisted
+		neck.Transform = twisted
 	end
 end
 
