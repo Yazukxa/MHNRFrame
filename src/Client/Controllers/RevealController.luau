@@ -83,7 +83,7 @@ function RevealController:Preview()
 		return
 	end
 	local position = character:GetPivot().Position
-	local look = (camera.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
+	local look = Framework.Modules.Apparition.GetDirection(camera)
 	local raycastParams = Framework.Modules.Surroundings.GetRaycastParams()
 	local wall = Workspace:Raycast(position, look * (SETTINGS.PreviewDistance + 2), raycastParams)
 	local spot = position + look * (if wall then math.max(wall.Distance - 2, 1) else SETTINGS.PreviewDistance)

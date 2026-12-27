@@ -14,6 +14,7 @@ local ON_ATTRIBUTE = "IsFlashlightOn"
 local FAILED_ATTRIBUTE = "FlashlightFailedUntil"
 local FLICKER_SPEED = 11
 local MONSTER_CHECK_INTERVAL = 0.25
+local MAX_ARM_TURN = math.rad(70)
 
 type Beam = { Part: Part, Light: SpotLight, FailedUntil: number, FailedAt: number, MonsterDistance: number, CheckAt: number }
 
@@ -63,14 +64,28 @@ local function getLevel(beam: Beam, character: Model, position: Vector3): number
 	return if noise < strength * 0.9 - 0.45 then 0.15 else 1 - strength * 0.35 * math.abs(noise)
 end
 
+-- In third person the view can go all the way round the body. The light follows it as far as an arm would, and comes
+-- back to the front as the view goes on behind.
+local function getOwnLook(view: Vector3, body: Vector3): Vector3
+	if Framework.Common.CameraConfig.IsSurvivorFirstPerson then
+		return view
+	end
+	local bodyYaw = math.atan2(-body.X, -body.Z)
+	local turn = (math.atan2(-view.X, -view.Z) - bodyYaw + math.pi) % (2 * math.pi) - math.pi
+	local reach = math.abs(turn)
+	if reach > MAX_ARM_TURN then
+		reach = MAX_ARM_TURN * (math.pi - reach) / (math.pi - MAX_ARM_TURN)
+	end
+	local pitch = math.asin(math.clamp(view.Y, -1, 1))
+	return CFrame.fromOrientation(pitch, bodyYaw + reach * math.sign(turn), 0).LookVector
+end
+
 local function updateBeam(beam: Beam, character: Model, head: BasePart)
 	local camera = Workspace.CurrentCamera
 	local isOwn = character == Players.LocalPlayer.Character
 	local rootPart = character:FindFirstChild("HumanoidRootPart")
-	local look = if isOwn and camera
-		then camera.CFrame.LookVector
-		elseif rootPart and rootPart:IsA("BasePart") then rootPart.CFrame.LookVector
-		else head.CFrame.LookVector
+	local bodyLook = if rootPart and rootPart:IsA("BasePart") then rootPart.CFrame.LookVector else head.CFrame.LookVector
+	local look = if isOwn and camera then getOwnLook(camera.CFrame.LookVector, bodyLook) else bodyLook
 	local origin = head.Position + look * 0.9 - Vector3.yAxis * 0.4
 	beam.Part.CFrame = CFrame.lookAt(origin, origin + look)
 	beam.Light.Brightness = FlashlightConfig.Brightness * getLevel(beam, character, head.Position)

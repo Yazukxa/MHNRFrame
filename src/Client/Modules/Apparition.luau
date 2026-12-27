@@ -10,6 +10,7 @@ local Tags = Framework.Common.Tags
 
 local NAME = "Apparition"
 local KEPT_CLASSES = { "BasePart", "DataModelMesh", "JointInstance", "WeldConstraint", "Attachment", "Accoutrement", "Model" }
+local THIRD_PERSON_ANGLE = 20 -- degrees
 
 -- A dark figure only this player sees. It has the monster's shape, so that nobody can tell it from the real one.
 local Apparition = {}
@@ -110,6 +111,17 @@ function Apparition.Place(figure: Model, ground: Vector3, target: Vector3)
 		figure:PivotTo(upright + Vector3.yAxis * (ground.Y - lowest))
 	end
 	figure.Parent = Workspace
+end
+
+-- Which way to put a figure from a survivor, for it to be right in their view. In third person that is a little to
+-- one side, or their own back would cover it.
+function Apparition.GetDirection(camera: Camera): Vector3
+	local look = (camera.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit
+	if Framework.Common.CameraConfig.IsSurvivorFirstPerson then
+		return look
+	end
+	local side = if math.random() < 0.5 then -1 else 1
+	return CFrame.Angles(0, math.rad(THIRD_PERSON_ANGLE) * side, 0):VectorToWorldSpace(look)
 end
 
 return Apparition

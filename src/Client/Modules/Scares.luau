@@ -464,7 +464,7 @@ local Scares: { [string]: Scare } = {
 				end
 				task.wait()
 			end
-			local look = flatten(situation.Camera.CFrame.LookVector)
+			local look = Apparition.GetDirection(situation.Camera)
 			local position = situation.RootPart.Position
 			local raycastParams = Framework.Modules.Surroundings.GetRaycastParams()
 			local wall = Workspace:Raycast(position, look * (settings.Distance + WALL_GAP), raycastParams)
