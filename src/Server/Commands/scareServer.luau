@@ -1,11 +1,13 @@
 local Framework = require(script:FindFirstAncestor("MainModule"))
 
 local MAX_DELAY = 60
-local CATCH_NAME = "Catch"
+local STAGED_NAMES = { "Reveal", "Catch" } -- the real monster sets these off
 
 local function findName(text: string): string?
-	if string.lower(text) == string.lower(CATCH_NAME) then
-		return CATCH_NAME
+	for _, name in STAGED_NAMES do
+		if string.lower(name) == string.lower(text) then
+			return name
+		end
 	end
 	for name in Framework.Common.ScareConfig.Scares do
 		if string.lower(name) == string.lower(text) then

@@ -1,4 +1,4 @@
--- What a survivor's body does to what they see and hear. Seen in first person. Nothing moves the camera around.
+-- What a survivor's body does to what they see and hear. Nothing moves the camera around.
 return {
 	IsEnabled = true,
 	FadeTime = 0.6, -- seconds for a change to come on

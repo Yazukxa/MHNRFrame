@@ -61,6 +61,19 @@ local function createLight(trove: Types.Trove): Part
 	return holder
 end
 
+-- In third person their own body is held up right between the camera and its face.
+local function setBodyHidden(isHidden: boolean)
+	local character = Players.LocalPlayer.Character
+	if not character then
+		return
+	end
+	for _, descendant in character:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			descendant.LocalTransparencyModifier = if isHidden then 1 else 0
+		end
+	end
+end
+
 local function lookAtFace(head: BasePart, trove: Types.Trove)
 	local camera = Workspace.CurrentCamera
 	if not camera then
@@ -90,9 +103,15 @@ local function lookAtFace(head: BasePart, trove: Types.Trove)
 		camera.FieldOfView = startFieldOfView
 			+ (SETTINGS.FieldOfView - startFieldOfView) * math.clamp(elapsed / SETTINGS.Duration, 0, 1) ^ 0.5
 		holder.CFrame = face
+		if not Framework.Common.CameraConfig.IsSurvivorFirstPerson then
+			setBodyHidden(true)
+		end
 	end)
 	trove:Add(function()
 		RunService:UnbindFromRenderStep(RENDER_STEP_NAME)
+		if not Framework.Common.CameraConfig.IsSurvivorFirstPerson then
+			setBodyHidden(false)
+		end
 	end)
 end
 

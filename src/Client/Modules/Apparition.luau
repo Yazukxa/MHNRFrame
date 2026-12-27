@@ -86,6 +86,10 @@ function Apparition.new(): Model?
 	end
 	figure.Name = NAME
 	figure:ScaleTo(MonsterConfig.Scale)
+	local head = figure:FindFirstChild("Head")
+	if Framework.Common.MonsterLookConfig.IsEnabled and head and head:IsA("BasePart") then
+		Framework.Modules.MonsterEyes.Create(head, figure)
+	end
 	return figure
 end
 

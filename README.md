@@ -724,9 +724,14 @@ To see it alone, stay a survivor, run `spawnDummy`, then `killDummies`, and clos
 | `BehindYou` | steps and a whisper, and sometimes a figure when you turn round |
 | `ColdSpot` | the room turns cold and blue, and breath shows |
 | `FogBank`, `Hush`, `EyesInTrees`, `TwigSnap`, `BirdsBurst`, `DistantScream` | in the forest |
+| `Reveal` | the real monster comes into view: a hard sting, and your sight snaps in on it; never random |
 | `Catch` | your view is pulled to the monster's face as it grabs you; never random |
 
 In the console (**F2**), `scare Glimpse` plays one on you after three seconds, `scare Lights me 0` at once, and `scares false` turns the random ones off. `Common/Config/ScareConfig` has every weight and number. To add one, give it an entry there and a function of the same name in `Client/Modules/Scares`.
+
+### How the monster looks
+
+Everyone else's screen darkens the monster's avatar, gives it pale eyes and makes its head twitch. The monster does not see this on itself. Its eyes shut in silent mode. The figures in the scares get the same eyes. `Common/Config/MonsterLookConfig` has the numbers, and `IsEnabled = false` shows the plain avatar.
 
 ### Flashlight
 

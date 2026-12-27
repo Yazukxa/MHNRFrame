@@ -270,6 +270,8 @@ local function show(now: number, deltaTime: number)
 	-- One hard beat, then rest.
 	local heart = 0.65 + 0.35 * math.max(math.sin(now * SensesConfig.HeartRate * math.pi * 2), 0) ^ 3
 
+	local reveal = Framework.Common.ScareConfig.Reveal
+	local revealLevel = Framework.Controllers.RevealController:GetLevel()
 	local brain = SensesConfig.Brain
 	local wave = math.clamp(math.noise(now * brain.WaveSpeed, 11) + 0.5, 0, 1)
 	local haze = levels.Brain * math.lerp(brain.LowestWave, 1, wave)
@@ -279,9 +281,10 @@ local function show(now: number, deltaTime: number)
 		+ SensesConfig.HurtDarkness * levels.Hurt * heart
 		+ SensesConfig.FearDarkness * levels.Fear ^ 1.5
 		+ brain.Darkness * haze
+		+ reveal.Darkness * revealLevel
 	effects.Vignette:SetDarkness(if darkness > 0.01 then math.min(darkness, SensesConfig.MaxDarkness) else 0)
-	effects.Color.Saturation = SensesConfig.HurtSaturation * levels.Hurt
-	effects.Color.Contrast = SensesConfig.FearContrast * levels.Fear
+	effects.Color.Saturation = SensesConfig.HurtSaturation * levels.Hurt + reveal.Saturation * revealLevel
+	effects.Color.Contrast = SensesConfig.FearContrast * levels.Fear + reveal.Contrast * revealLevel
 	effects.Color.Brightness = -getBlackout(now)
 	local tint = brain.TintColors[1]:Lerp(brain.TintColors[2], math.sin(now * brain.TintSpeed) / 2 + 0.5)
 	effects.Color.TintColor = Color3.new(1, 1, 1):Lerp(tint, haze)
@@ -308,6 +311,7 @@ local function updateFieldOfView(character: Model?)
 		camera.FieldOfView = SensesConfig.FieldOfView
 			+ SensesConfig.RunFieldOfView * levels.Run
 			+ SensesConfig.FearFieldOfView * levels.Fear
+			+ Framework.Common.ScareConfig.Reveal.FieldOfView * Framework.Controllers.RevealController:GetLevel()
 	elseif hasFieldOfView then
 		hasFieldOfView = false
 		camera.FieldOfView = SensesConfig.FieldOfView

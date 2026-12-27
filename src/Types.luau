@@ -165,6 +165,12 @@ export type ScareController = {
 	Stop: (self: ScareController) -> (),
 }
 
+export type RevealController = {
+	GetLevel: (self: RevealController) -> number,
+	Play: (self: RevealController, strength: number) -> (),
+	Preview: (self: RevealController) -> (),
+}
+
 export type CatchScareController = {
 	Preview: (self: CatchScareController) -> (),
 }

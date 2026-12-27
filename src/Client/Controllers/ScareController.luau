@@ -272,6 +272,8 @@ function ScareController:Start()
 	ScareService.Triggered:Connect(function(name: string)
 		if name == "Catch" then
 			Framework.Controllers.CatchScareController:Preview()
+		elseif name == "Reveal" then
+			Framework.Controllers.RevealController:Preview()
 		else
 			self:Play(name)
 		end

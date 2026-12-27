@@ -115,6 +115,26 @@ return {
 	},
 	FigureDarkness = 0.92, -- 1 is a solid black shape
 
+	-- The moment the real monster comes into view.
+	Reveal = {
+		IsEnabled = true,
+		Distance = 55,
+		Angle = 32, -- degrees from the middle of the screen
+		SilentDistance = 25,
+		SilentAngle = 14,
+		UnseenTime = 12, -- it must have been out of sight this long
+		Cooldown = 25, -- seconds between two, at least
+		WeakestStrength = 0.45, -- at the full distance; 1 is face to face
+		RiseTime = 0.07,
+		FallTime = 1.3,
+		FieldOfView = -22, -- added at its height
+		Darkness = 0.75, -- closing in round it
+		Saturation = -0.6,
+		Contrast = 0.25,
+		PreviewDistance = 12,
+		PreviewTime = 1.4,
+	},
+
 	-- The moment the monster gets hold of you.
 	Catch = {
 		IsEnabled = true,
